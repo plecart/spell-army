@@ -57,6 +57,12 @@ Le Portfolio ne contient **aucune trace de Vercel, Neon ni Supabase** ; son MCP 
   (le mainteneur ne veut gérer qu'une branche) ; la « production en attente » de Vercel, qui
   construirait chaque commit de `main` avec les variables de prod. Répercuté : cadrage § 1 et § 2,
   ADR 0001 « Base », ADR 0002, ADR 0003 « RGPD », ADR 0004 § Environnements, Protections, Saisie.
+  Précisé le 2026-11-28 : Vercel refuse une « Production Branch » absente du dépôt, et le mainteneur
+  refuse une branche figée ; la Production Branch devient `main`, ses déploiements Git sont coupés,
+  et un workflow déploie la pré-prod en Preview. Coût accepté : les variables de pré-prod sont
+  partagées avec les prévisualisations des PR (une variable limitée à la branche de production est
+  interdite). Écartés : la branche figée ; la construction dans GitHub (`--prebuilt`), sans secrets
+  Sensitive ni variables système au build.
 - [S] CGU commerciales des offres gratuites Neon/Supabase non lues : à relire avant un partenariat.
 
 ### 3 ter. MCP et authentification
