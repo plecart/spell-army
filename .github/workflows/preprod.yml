@@ -81,4 +81,4 @@ jobs:
           done
           vercel() { npx --yes "$VERCEL_CLI" "$@" --scope "$VERCEL_ORG_ID"; }
           url=$(vercel deploy --yes --meta githubCommitSha="$GITHUB_SHA" --meta githubCommitRef=main) || { echo "::error::Le déploiement de $GITHUB_SHA a échoué (build, jeton ou portée) : $PREPROD_DOMAIN garde la pré-prod précédente."; exit 1; }
-          vercel alias set "$url" "$PREPROD_DOMAIN" || { echo "::error::$url est prêt, mais $PREPROD_DOMAIN n'a pas pu lui être attaché : il garde la pré-prod précédente."; exit 1; }
+          vercel alias set "$url" "$PREPROD_DOMAIN" || { echo "::error::$url est prêt, mais $PREPROD_DOMAIN n'a pas pu lui être attaché."; exit 1; }
