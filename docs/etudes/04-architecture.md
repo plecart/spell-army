@@ -63,6 +63,11 @@ Le Portfolio ne contient **aucune trace de Vercel, Neon ni Supabase** ; son MCP 
   partagées avec les prévisualisations des PR (une variable limitée à la branche de production est
   interdite). Écartés : la branche figée ; la construction dans GitHub (`--prebuilt`), sans secrets
   Sensitive ni variables système au build.
+  Précisé le 2026-11-28, au premier déploiement de pré-prod : `beta`, posé par alias, reste derrière
+  Vercel Authentication, et l'exception de protection s'y refuse (domaine hors du projet, puis alias
+  de production). Le mainteneur réserve la pré-prod à lui seul ; seule la prod est publique. Écarté :
+  couper tous les déploiements Git pour retirer la protection, qui supprimait les prévisualisations
+  des PR et un levier du plan gratuit.
 - [S] CGU commerciales des offres gratuites Neon/Supabase non lues : à relire avant un partenariat.
 
 ### 3 ter. MCP et authentification
