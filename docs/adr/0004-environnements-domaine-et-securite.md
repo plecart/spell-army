@@ -103,9 +103,17 @@ Tous les leviers du plan gratuit sont activés (cadrage, Décidé) :
 
 ## Non vérifié
 
-- Que `deploymentEnabled.main: false` laisse passer les déploiements faits par la CLI, qu'un push de
-  tag ne déclenche aucun déploiement Git, et que l'exception de protection couvre un domaine posé par
-  `vercel alias` : à constater au premier merge et à la première livraison.
+- Que `deploymentEnabled.main: false` laisse passer les déploiements faits par la CLI, et qu'un push
+  de tag ne déclenche aucun déploiement Git : à constater au premier merge et à la première livraison.
+- Que `beta.<domaine>`, posé par `vercel alias` sans être un domaine du projet, reste public : la
+  Deployment Protection Exception refuse un domaine absent du projet, et la fenêtre « Add Domain »
+  n'offre que Production (qui suivrait chaque livraison) ou Preview rattaché à une branche (interdit
+  pour `main`) — constaté par le mainteneur le 2026-11-28. La protection du projet vaut
+  `all_except_custom_domains` à l'API, ce qui laisse espérer un domaine aliasé public : à constater au
+  premier déploiement de pré-prod ; s'il est protégé, le repli se tranche alors.
+- Que les filtres `sha` et `branch` de « List deployments » retrouvent un déploiement fait par la CLI
+  avec ses `--meta` : à constater à la première livraison (le contrôle de `meta.githubCommitSha` fait
+  échouer la livraison sans dommage sinon).
 - Qu'une Release GitHub, qui crée son tag, déclenche le workflow de livraison comme un `git push` du
   tag : à constater à la première livraison par une Release.
 - Qu'une promotion de prévisualisation lève un Instant Rollback en cours : à constater au premier
