@@ -14,8 +14,9 @@
 | Un projet Vercel | Un seul projet, `spell-army`, dans la team « Spell Army » (slug `spell-army`, Hobby), et une seule branche Git, `main`. La « Production Branch » du projet est `main`, mais Vercel ne déploie pas `main` de lui-même (`"git": { "deploymentEnabled": { "main": false } }` dans `vercel.json`) : à chaque push sur `main`, un workflow GitHub Actions en construit chez Vercel un déploiement Preview (`vercel deploy`, sans `--prod`) et lui attache `beta.<domaine>` (`vercel alias set`) ; c'est la pré-prod. Ses variables sont celles de Preview, partagées avec les prévisualisations des PR. Pour livrer, le mainteneur pose un tag `vX.Y.Z` sur `main` : un workflow promeut en production le déploiement de pré-prod de ce commit, que Vercel reconstruit avec les variables de Production. Les prévisualisations des PR restent protégées. | Accepté le 2026-11-27, précisé le 2026-11-28 |
 | Bandeau bêta | La pré-prod affiche un bandeau « bêta ». Il est piloté par une variable d'environnement, pas par du code propre à chaque environnement. | Décidé (cadrage) |
 
-La pré-prod étant un déploiement de prévisualisation, `beta.<domaine>` est ouvert par une exception de
-Deployment Protection, et aucune tâche planifiée n'y tourne : cela convient, puisqu'elle n'importe pas.
+La pré-prod étant un déploiement de prévisualisation, aucune tâche planifiée n'y tourne : cela
+convient, puisqu'elle n'importe pas. `beta.<domaine>` y est posé par `vercel alias`, sans être un
+domaine du projet : la Deployment Protection Exception ne s'y pose pas (« Non vérifié »).
 
 ### Domaine et DNS
 
@@ -32,8 +33,8 @@ Deployment Protection, et aucune tâche planifiée n'y tourne : cela convient, p
 Tous les leviers du plan gratuit sont activés (cadrage, Décidé) :
 
 - **Deployment Protection** en *Standard Protection*, par Vercel Authentication. Les prévisualisations
-  sont protégées, les domaines de production restent publics, et `beta.<domaine>` est ouvert par une
-  exception de Deployment Protection. Ne jamais choisir « All Deployments »,
+  sont protégées et les domaines de production restent publics ; `beta.<domaine>`, posé par alias,
+  doit l'être aussi, ce qui reste à constater (« Non vérifié »). Ne jamais choisir « All Deployments »,
   qui fermerait le site.
 - **Une seule règle de débit** sur Hobby : elle va sur `/api/mcp`.
 - **Bot Protection** en mode Log, puis Challenge. Blocage des chemins de scan (`.env`, `.git`, `wp-`).
