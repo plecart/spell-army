@@ -55,7 +55,8 @@ jobs:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
       # Version exacte, épinglée à la main : Dependabot ne suit pas une ligne `run:` (comme pytest
-      # dans `ci.yml`). Node et `jq` viennent de l'image `ubuntu-latest`.
+      # dans `ci.yml`). Une montée de version se fait aussi dans `preprod.yml`. Node et `jq`
+      # viennent de l'image `ubuntu-latest`.
       VERCEL_CLI: vercel@67.0.0
     steps:
       # Tout l'historique : le clone complet écrit `refs/remotes/origin/main`
