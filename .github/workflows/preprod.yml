@@ -1,29 +1,28 @@
-# La pré-prod (ADR 0004, § Environnements, ligne « Un projet Vercel ») : à chaque push sur `main`,
-# et à la demande, ce workflow fait construire le commit chez Vercel en déploiement Preview, puis lui
-# attache `beta.spellarmy.com`. Vercel ne déploie pas `main` de lui-même : `apps/web/vercel.json`
-# coupe ses déploiements Git (docs/exploitation.md, « Mise en ligne »).
+# La pré-prod (ADR 0004, § Environnements, ligne « Un projet Vercel ») : à chaque push sur
+# `main`, et à la demande, ce workflow fait construire le commit chez Vercel en déploiement Preview,
+# puis lui attache `beta.spellarmy.com`. Vercel ne déploie pas `main` de lui-même :
+# `apps/web/vercel.json` coupe ses déploiements Git (docs/exploitation.md, « Mise en ligne »).
 #
 # Lu le 2026-11-28 :
 # - doc Vercel « vercel deploy » (mise à jour le 2026-11-14) : sans `--prod`, le déploiement est une
 #   Preview ; la commande attend la fin du build, sauf `--no-wait` ; sa sortie standard est l'URL du
 #   déploiement, hors `--json` et mode non interactif ; avec `--prebuilt`, le build n'a pas les
-#   variables système, d'où un build chez Vercel, depuis les sources. La CLI lit les métadonnées
-#   Git du checkout. Doc « Monorepos » (2026-08-11) : la CLI se lance depuis la racine du monorepo.
+#   variables système, d'où un build chez Vercel, depuis les sources ; `--build-env` donne une
+#   variable au build. La CLI lit les métadonnées Git du checkout. Doc « Monorepos » (2026-08-11) :
+#   la CLI se lance depuis la racine du monorepo.
 #   Doc « vercel alias » (2026-09-18) : `vercel alias set` pose un domaine sur un déploiement.
 # - sources JS de la CLI 67.0.0 (`@vercel/cli-support`) : `deploy` lit la Root Directory dans les
 #   réglages du projet, puis `vercel.json` et la branche (`git rev-parse --abbrev-ref HEAD`) sous
-#   elle ; sortie capturée, il écrit `https://<url>` sur la sortie standard, et sort en 1 sur un
-#   build en échec. Le mode non interactif, qui écrirait du JSON à la place de l'URL, ne
-#   s'enclenche sans `--non-interactive` que sous un agent détecté (`@vercel/detect-agent` 1.2.7,
-#   par des variables d'environnement d'agents). `alias set` accepte une URL en `https://` et sort
-#   en 1 sur un refus.
+#   elle ; il envoie les `--build-env` dans le `build.env` du déploiement ; sortie capturée, il
+#   écrit `https://<url>` sur la sortie standard, et sort en 1 sur un build en échec. Le mode non
+#   interactif, qui écrirait du JSON à la place de l'URL, ne s'enclenche sans `--non-interactive`
+#   que sous un agent détecté (`@vercel/detect-agent` 1.2.7, par des variables d'environnement
+#   d'agents). `alias set` accepte une URL en `https://` et sort en 1 sur un refus.
 # - sources d'`actions/checkout` v7.0.1 (`ref-helper.ts`) : sur `refs/heads/main`, il fait
 #   `git checkout -B main`, donc HEAD est la branche `main`, pas un HEAD détaché.
 #
 # Non vérifié : un premier passage réel ; que la CLI native linux-x64, que lance la CI, se conforme
-# aux sources JS lues (comme `livraison.yml` le note) ; que Vercel pose `VERCEL_GIT_COMMIT_REF=main`
-# au build d'un déploiement de la CLI — la migration de la pré-prod en dépend
-# (`apps/web/scripts/migration-prod-et-preprod.ts`) ; que `deploymentEnabled` laisse passer ce
+# aux sources JS lues (comme `livraison.yml` le note) ; que `deploymentEnabled` laisse passer ce
 # déploiement (ADR 0004, « Non vérifié »).
 name: Pré-prod
 
@@ -71,14 +70,15 @@ jobs:
           persist-credentials: false
 
       # Depuis la racine du dépôt : la Root Directory `apps/web` est un réglage du projet. Le
-      # commit et la branche sont aussi posés en métadonnées, dont `livraison.yml` confronte
-      # `meta.githubCommitSha` au commit tagué ; que les filtres `sha` et `branch` de sa recherche
-      # les lisent est non vérifié.
+      # marqueur `SPELL_ARMY_PREPROD=1`, que ce build est seul à recevoir, lui fait migrer la base
+      # de la pré-prod (`apps/web/scripts/migration-prod-et-preprod.ts`). Le commit et la branche
+      # sont aussi posés en métadonnées, dont `livraison.yml` confronte `meta.githubCommitSha` au
+      # commit tagué ; que les filtres `sha` et `branch` de sa recherche les lisent est non vérifié.
       - name: Déploie la pré-prod et lui attache son adresse
         run: |
           for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
             [ -n "${!name}" ] || { echo "::error::$name manque à l'environnement GitHub production : rien n'est déployé."; exit 1; }
           done
           vercel() { npx --yes "$VERCEL_CLI" "$@" --scope "$VERCEL_ORG_ID"; }
-          url=$(vercel deploy --yes --meta githubCommitSha="$GITHUB_SHA" --meta githubCommitRef=main) || { echo "::error::Le déploiement de $GITHUB_SHA a échoué (build, jeton ou portée) : $PREPROD_DOMAIN garde la pré-prod précédente."; exit 1; }
+          url=$(vercel deploy --yes --build-env SPELL_ARMY_PREPROD=1 --meta githubCommitSha="$GITHUB_SHA" --meta githubCommitRef=main) || { echo "::error::Le déploiement de $GITHUB_SHA a échoué (build, jeton ou portée) : $PREPROD_DOMAIN garde la pré-prod précédente."; exit 1; }
           vercel alias set "$url" "$PREPROD_DOMAIN" || { echo "::error::$url est prêt, mais $PREPROD_DOMAIN n'a pas pu lui être attaché."; exit 1; }
