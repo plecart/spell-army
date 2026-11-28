@@ -1,6 +1,6 @@
 # ADR 0004 — Environnements, domaine et sécurité
 
-- **Statut** : accepté le 2026-11-15. Précisé le 2026-11-22 : la ligne « Saisie » nomme `WIKI_DATABASE_URL`, secret de lecture du wiki (#43). Précisé le 2026-11-23 : domaine `spellarmy.com`. Précisé le 2026-11-25 : team Vercel « Spell Army », slug `spell-army`, et projet Neon `spell-army-prod` (#57). Précisé le 2026-11-27 : la ligne « En-têtes » fixe une CSP sans jeton, et la ligne « Adresse `.vercel.app` » exclut la route du tic de la redirection (#22). Amendé le 2026-11-27 : un seul projet Vercel, une seule branche Git, livraison par tag, pré-prod sur le compte du jeu (§ Environnements, #22). Précisé le 2026-11-28 : le projet Neon s'appelle `spell-army` (ligne « Saisie », #22). Précisé le 2026-11-28 : la « Production Branch » est `main`, la pré-prod est déployée par un workflow, ses variables sont celles de Preview, toutes branches (lignes « Un projet Vercel » et « Saisie », #22).
+- **Statut** : accepté le 2026-11-15. Précisé le 2026-11-22 : la ligne « Saisie » nomme `WIKI_DATABASE_URL`, secret de lecture du wiki (#43). Précisé le 2026-11-23 : domaine `spellarmy.com`. Précisé le 2026-11-25 : team Vercel « Spell Army », slug `spell-army`, et projet Neon `spell-army-prod` (#57). Précisé le 2026-11-27 : la ligne « En-têtes » fixe une CSP sans jeton, et la ligne « Adresse `.vercel.app` » exclut la route du tic de la redirection (#22). Amendé le 2026-11-27 : un seul projet Vercel, une seule branche Git, livraison par tag, pré-prod sur le compte du jeu (§ Environnements, #22). Précisé le 2026-11-28 : le projet Neon s'appelle `spell-army` (ligne « Saisie », #22). Précisé le 2026-11-28 : la « Production Branch » est `main`, la pré-prod est déployée par un workflow, ses variables sont celles de Preview, toutes branches (lignes « Un projet Vercel » et « Saisie », #22). Amendé le 2026-11-28 : la pré-prod est réservée au mainteneur, derrière Vercel Authentication (§ Environnements, Protections, Saisie, #22).
 - **Source** : `docs/etudes/00-cadrage.md` § 1 et § 2 « Architecture » ; étude
   `08-securite-cloudflare-vercel.md`
 
@@ -10,13 +10,15 @@
 
 | Sujet | Décision | Origine |
 |---|---|---|
-| Deux environnements publics sur le compte du jeu | La prod et la pré-prod montrent les personnages des abonnés du compte dédié. La pré-prod prépare les prochaines fonctionnalités : sa base est une copie de la prod, recopiée à la demande, et elle n'importe pas. | Décidé (cadrage, amendé le 2026-11-27) |
+| Deux environnements sur le compte du jeu | La prod et la pré-prod montrent les personnages des abonnés du compte dédié. La prod est publique ; la pré-prod est réservée au mainteneur, derrière Vercel Authentication. La pré-prod prépare les prochaines fonctionnalités : sa base est une copie de la prod, recopiée à la demande, et elle n'importe pas. | Décidé (cadrage, amendé le 2026-11-27 et le 2026-11-28) |
 | Un projet Vercel | Un seul projet, `spell-army`, dans la team « Spell Army » (slug `spell-army`, Hobby), et une seule branche Git, `main`. La « Production Branch » du projet est `main`, mais Vercel ne déploie pas `main` de lui-même (`"git": { "deploymentEnabled": { "main": false } }` dans `vercel.json`) : à chaque push sur `main`, un workflow GitHub Actions en construit chez Vercel un déploiement Preview (`vercel deploy`, sans `--prod`) et lui attache `beta.<domaine>` (`vercel alias set`) ; c'est la pré-prod. Ses variables sont celles de Preview, partagées avec les prévisualisations des PR. Pour livrer, le mainteneur pose un tag `vX.Y.Z` sur `main` : un workflow promeut en production le déploiement de pré-prod de ce commit, que Vercel reconstruit avec les variables de Production. Les prévisualisations des PR restent protégées. | Accepté le 2026-11-27, précisé le 2026-11-28 |
 | Bandeau bêta | La pré-prod affiche un bandeau « bêta ». Il est piloté par une variable d'environnement, pas par du code propre à chaque environnement. | Décidé (cadrage) |
 
 La pré-prod étant un déploiement de prévisualisation, aucune tâche planifiée n'y tourne : cela
-convient, puisqu'elle n'importe pas. `beta.<domaine>` y est posé par `vercel alias`, sans être un
-domaine du projet : la Deployment Protection Exception ne s'y pose pas (« Non vérifié »).
+convient, puisqu'elle n'importe pas. `beta.<domaine>` y est posé par `vercel alias` et reste
+derrière Vercel Authentication, comme toute prévisualisation : le mainteneur y accède connecté à
+Vercel, et Claude atteint son serveur MCP par l'en-tête `x-vercel-protection-bypass` (Protection
+Bypass for Automation), en plus du jeton MCP de la pré-prod.
 
 ### Domaine et DNS
 
@@ -32,9 +34,9 @@ domaine du projet : la Deployment Protection Exception ne s'y pose pas (« Non v
 
 Tous les leviers du plan gratuit sont activés (cadrage, Décidé) :
 
-- **Deployment Protection** en *Standard Protection*, par Vercel Authentication. Les prévisualisations
-  sont protégées et les domaines de production restent publics ; `beta.<domaine>`, posé par alias,
-  doit l'être aussi, ce qui reste à constater (« Non vérifié »). Ne jamais choisir « All Deployments »,
+- **Deployment Protection** en *Standard Protection*, par Vercel Authentication. Les prévisualisations,
+  pré-prod sur `beta.<domaine>` comprise, sont protégées, et les domaines de production restent
+  publics. Ne jamais choisir « All Deployments »,
   qui fermerait le site.
 - **Une seule règle de débit** sur Hobby : elle va sur `/api/mcp`.
 - **Bot Protection** en mode Log, puis Challenge. Blocage des chemins de scan (`.env`, `.git`, `wp-`).
@@ -54,7 +56,7 @@ Tous les leviers du plan gratuit sont activés (cadrage, Décidé) :
 | Authentification MCP | Jeton fixe en v1, pour le seul poste du mainteneur ; OAuth plus tard. Jeton aléatoire d'au moins 32 octets, comparé en temps constant, stocké en variable *Sensitive*, un par environnement. | Décidé (cadrage) |
 | Durcissement MCP | Validation Zod stricte, journal d'audit, pas de SQL libre, confirmation sur les outils destructeurs. | Accepté le 2026-11-15 |
 | Secrets | Tout ce qui est sensible (jetons, mots de passe, codes de récupération) vit dans KeePassXC, qui fait référence. Aucun secret dans le dépôt, une issue ou une conversation. En fin de projet, la base est sauvegardée sur un disque externe. | Décidé (cadrage) |
-| Saisie | Le mainteneur crée et saisit lui-même les secrets : `CRON_SECRET`, jeton MCP, clé HikerAPI et chaînes Neon dans les réglages Vercel, ceux de la prod en Production, ceux de la pré-prod (sa chaîne Neon, son jeton MCP) en Preview, toutes branches ; `CRON_SECRET` aussi dans les secrets GitHub Actions (filet de l'ADR 0002) ; `VERCEL_TOKEN`, jeton limité à la team et daté, dans les secrets GitHub Actions (workflows de pré-prod et de livraison) ; `WIKI_DATABASE_URL` dans les secrets GitHub Actions, chaîne du rôle `wiki_lecture`, en lecture sur la seule table `spells` de `spell-army` (publication du wiki). | Accepté le 2026-11-15 |
+| Saisie | Le mainteneur crée et saisit lui-même les secrets : `CRON_SECRET`, jeton MCP, clé HikerAPI et chaînes Neon dans les réglages Vercel, ceux de la prod en Production, ceux de la pré-prod (sa chaîne Neon, son jeton MCP) en Preview, toutes branches ; `CRON_SECRET` aussi dans les secrets GitHub Actions (filet de l'ADR 0002) ; `VERCEL_TOKEN`, jeton limité à la team et daté, dans les secrets GitHub Actions (workflows de pré-prod et de livraison) ; le secret de Protection Bypass for Automation, généré par Vercel, dans la configuration du client MCP de la pré-prod ; `WIKI_DATABASE_URL` dans les secrets GitHub Actions, chaîne du rôle `wiki_lecture`, en lecture sur la seule table `spells` de `spell-army` (publication du wiki). | Accepté le 2026-11-15 |
 | Récupération Neon | Neon ne fournit pas de codes de récupération : l'accès repose sur la sauvegarde de l'application d'authentification, qui est notée dans KeePassXC. | Accepté le 2026-11-15 |
 | Accès de Claude à Neon | Seule l'entrée MCP locale en lecture seule sert. Le connecteur Neon de Claude est en écriture et renvoie les chaînes de connexion : ses outils qui exposent ou créent un secret (chaîne de connexion, mot de passe, identifiant) ne sont jamais appelés. | Accepté le 2026-11-15 |
 
@@ -97,6 +99,13 @@ Tous les leviers du plan gratuit sont activés (cadrage, Décidé) :
   le 2026-08-25 ; `vercel deploy` sans `--prod` crée une Preview, `vercel alias set` y pose un domaine
   ([cli/deploy](https://vercel.com/docs/cli/deploy), 2026-11-14 ; [cli/alias](https://vercel.com/docs/cli/alias),
   2026-09-18), lues le 2026-11-28.
+- `beta.<domaine>`, posé par `vercel alias`, reste derrière Vercel Authentication (302 vers la
+  connexion), malgré une protection `all_except_custom_domains` à l'API ; la Deployment Protection
+  Exception le refuse, hors du projet (« not found in project ») comme déclaré en redirection
+  (« Cannot add a production alias to Deployment Protection Exceptions ») — constaté par le
+  mainteneur le 2026-11-28, au premier déploiement de pré-prod. Accès automatisé :
+  [Protection Bypass for Automation](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation),
+  en-tête `x-vercel-protection-bypass`.
 - Une CSP à jetons rend toutes les pages dynamiques :
   [Content Security Policy](https://nextjs.org/docs/app/guides/content-security-policy), guide
   Next.js mis à jour le 2026-03-20, lu le 2026-11-27.
@@ -106,12 +115,6 @@ Tous les leviers du plan gratuit sont activés (cadrage, Décidé) :
 
 - Que `deploymentEnabled.main: false` laisse passer les déploiements faits par la CLI, et qu'un push
   de tag ne déclenche aucun déploiement Git : à constater au premier merge et à la première livraison.
-- Que `beta.<domaine>`, posé par `vercel alias` sans être un domaine du projet, reste public : la
-  Deployment Protection Exception refuse un domaine absent du projet, et la fenêtre « Add Domain »
-  n'offre que Production (qui suivrait chaque livraison) ou Preview rattaché à une branche (interdit
-  pour `main`) — constaté par le mainteneur le 2026-11-28. La protection du projet vaut
-  `all_except_custom_domains` à l'API, ce qui laisse espérer un domaine aliasé public : à constater au
-  premier déploiement de pré-prod ; s'il est protégé, le repli se tranche alors.
 - Que les filtres `sha` et `branch` de « List deployments » retrouvent un déploiement fait par la CLI
   avec ses `--meta` : à constater à la première livraison (le contrôle de `meta.githubCommitSha` fait
   échouer la livraison sans dommage sinon).
