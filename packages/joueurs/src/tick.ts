@@ -1,4 +1,4 @@
-import { type Executor, importPasses, players } from "donnees";
+import { type Executor, excludedPlayers, importPasses, players } from "donnees";
 import { and, eq, gt, gte } from "drizzle-orm";
 import { logEntry, type PassLogEntry } from "./journal.ts";
 import { acquireImportLock, releaseImportLock } from "./lock.ts";
@@ -64,7 +64,8 @@ const SELF_CHECK_INTERVAL_MS = DAY_MS;
  * non terminée, le départ d'une complète : celle de la semaine quand aucune complète n'a commencé
  * il y a 7 jours ou moins — dès le premier tic sur une base vide —, sinon celle de l'auto-contrôle
  * (ADR 0003, « Auto-contrôle ») quand aucune complète d'auto-contrôle n'est partie depuis moins de
- * 24 h et que la base compte moins de joueurs que le nombre d'abonnés affiché, lu seulement alors.
+ * 24 h et que la base compte moins de joueurs et d'identifiants retirés, ensemble, que le nombre
+ * d'abonnés affiché, lu seulement alors.
  * Les délais se comptent depuis le début des passes, à l'horloge. Toutes courent sur le budget du
  * tic, dont (a) laisse 60 s à (b) : la suite d'une complète s'arrête à l'échéance avancée
  * d'autant, et la passe rapide court jusqu'à celle du tic. Une complète partie sans budget en (c)
@@ -193,7 +194,11 @@ async function startDueFullPass(
 	} catch (error) {
 		return { followerCountError: failureText(error) };
 	}
-	return (await db.$count(players)) < followerCount
+	// Les retirés comptent avec les joueurs (ADR 0003, « Auto-contrôle ») : un retiré qui suit encore
+	// le compte ne relance pas de complète. Les deux tables sont disjointes — le retrait supprime la
+	// ligne qu'il exclut, l'inscription saute un identifiant exclu —, rien n'est compté deux fois.
+	const known = (await db.$count(players)) + (await db.$count(excludedPlayers));
+	return known < followerCount
 		? { pass: await startFullPass(context, "self_check") }
 		: {};
 }
