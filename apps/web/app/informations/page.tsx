@@ -6,8 +6,9 @@ export const metadata: Metadata = { title: "Informations · Spell Army" };
 /**
  * La page « Informations » (ADR 0003, « RGPD ») : qui traite les données des abonnés, lesquelles,
  * pourquoi, sur quelle base, et comment en demander le retrait : les cinq points de l'ADR, sans
- * autre promesse. Le compte Instagram, lié quand `INSTAGRAM_ACCOUNT_HANDLE` est réglée, est le seul
- * contact. Statique : Next.js la rend au build, l'environnement de ce moment compris.
+ * autre promesse, sous le lien « ← Accueil » qui ramène à l'annuaire. Le compte Instagram, lié
+ * quand `INSTAGRAM_ACCOUNT_HANDLE` est réglée, est le seul contact. Statique : Next.js la rend au
+ * build, l'environnement de ce moment compris.
  */
 export default function Informations() {
 	const { instagramHandle } = siteSettings();
@@ -18,6 +19,9 @@ export default function Informations() {
 	);
 	return (
 		<main className="informations">
+			<a className="back" href="/">
+				<span aria-hidden="true">← </span>Accueil
+			</a>
 			<h1>Informations</h1>
 			<section>
 				<h2>Qui traite ces données</h2>
