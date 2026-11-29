@@ -12,7 +12,9 @@ import {
 	type ImportOptions,
 	listPasses,
 	relaunchPass,
+	removePlayer,
 	runTick,
+	type TickReport,
 	writePage,
 } from "../src/index.ts";
 import {
@@ -53,6 +55,13 @@ async function finishedFullPass(
 		startedAt,
 		finishedAt: startedAt,
 	});
+}
+
+/** Les déclencheurs des complètes qu'un tic a fait tourner, dans leur ordre. */
+function fullTriggers(report: TickReport | null): string[] | undefined {
+	return report?.passes
+		.filter(({ kind }) => kind === "full")
+		.map(({ trigger }) => trigger);
 }
 
 describe("tic de l'import", () => {
@@ -257,9 +266,7 @@ describe("tic de l'import", () => {
 			const report = await runTick(options);
 			return {
 				reads: provider.followerCountReads,
-				started: report?.passes
-					.filter(({ kind }) => kind === "full")
-					.map(({ trigger }) => trigger),
+				started: fullTriggers(report),
 			};
 		};
 		expect(await tickAt(T0)).toEqual({ reads: 1, started: ["self_check"] });
@@ -281,6 +288,25 @@ describe("tic de l'import", () => {
 		expect(report?.passes.map(({ kind }) => kind)).toEqual(["quick"]);
 		expect(provider.followerCountReads).toBe(1);
 	});
+
+	test.each([
+		{ shown: 100, started: [] },
+		{ shown: 101, started: ["self_check"] },
+	])(
+		"auto-contrôle : 97 joueurs et 3 identifiants retirés face à $shown abonnés affichés, complètes parties : $started",
+		async ({ shown, started }) => {
+			const db = await freshDatabase();
+			const list = followers(100);
+			await writePage(db, list);
+			for (const id of ["1", "2", "3"]) {
+				await removePlayer(db, id);
+			}
+			await finishedFullPass(db, after(-HOUR_MS));
+			const { provider, options } = tickOver(db, list);
+			provider.followerCount = shown;
+			expect(fullTriggers(await runTick(options))).toEqual(started);
+		},
+	);
 
 	test("une lecture du nombre d'abonnés qui échoue : compte rendu en échec, l'erreur composée par le code, aucune complète partie ni ligne au journal pour elle", async () => {
 		const db = await freshDatabase();
