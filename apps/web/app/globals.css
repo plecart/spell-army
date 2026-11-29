@@ -96,7 +96,7 @@ svg {
 	text-align: center;
 }
 
-/* Le début de l'en-tête à gauche (`header-start.tsx`), le bouton de thème poussé à droite. */
+/* Le logo et la banderole à gauche, le bouton de thème poussé à droite. */
 .site-header {
 	display: flex;
 	align-items: center;
@@ -111,11 +111,7 @@ svg {
 	text-shadow: 2px 2px 0 var(--accent);
 }
 
-.back {
-	font-weight: 700;
-}
-
-/* La banderole de l'annuaire, à droite du logo, sur une seule ligne. */
+/* La banderole « SAISON 1 », à droite du logo, sur une seule ligne. */
 .banderole {
 	flex: none;
 	margin: 0;
@@ -672,6 +668,13 @@ h1 a:hover {
 }
 
 /* La page « Informations » : des sections courtes, à la largeur d'une ligne de lecture. */
+
+/* « ← Accueil », au-dessus du titre, en gras comme les liens du pied. */
+.back {
+	display: inline-block;
+	margin-bottom: 0.5rem;
+	font-weight: 700;
+}
 
 .informations section {
 	max-width: 40rem;

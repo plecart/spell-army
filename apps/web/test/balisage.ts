@@ -56,6 +56,10 @@ export function linksOf(html: string): { href: string; text: string }[] {
 	}));
 }
 
+/** Les liens de `html` qui sortent du site, comme `linksOf`. */
+export const outboundLinksOf = (html: string) =>
+	linksOf(html).filter(({ href }) => !href.startsWith("/"));
+
 /** Les éléments `<tag class="className">` de `html`, sans éléments `tag` imbriqués. */
 export function elementsOf(
 	html: string,

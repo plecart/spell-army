@@ -1,6 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
 import Informations from "../app/informations/page.tsx";
-import { linksOf, paragraphTextOf, render, textOf } from "./balisage.ts";
+import {
+	linksOf,
+	outboundLinksOf,
+	paragraphTextOf,
+	render,
+	textOf,
+} from "./balisage.ts";
 
 /** Les sections de la page, rendue dans l'environnement du moment : leur titre et leur texte. */
 function sections(): [string, string][] {
@@ -49,9 +55,22 @@ describe("page « Informations »", () => {
 		expect(sections()).toContainEqual([title, text]);
 	});
 
+	test("en haut, avant le titre : « ← Accueil », nommé « Accueil », qui mène à l'accueil", () => {
+		const back =
+			render(<Informations />).match(
+				/^<main class="informations">(<a [^>]*>[\s\S]*?<\/a>)<h1>/,
+			)?.[1] ?? "";
+		expect(linksOf(back)).toEqual([{ href: "/", text: "← Accueil" }]);
+		// Son nom accessible : son texte, moins ce qui est caché aux lecteurs d'écran.
+		const name = textOf(
+			back.replace(/<span aria-hidden="true">.*?<\/span>/, ""),
+		);
+		expect(name).toBe("Accueil");
+	});
+
 	test("sans compte réglé : aucun lien hors du site", () => {
 		vi.stubEnv("INSTAGRAM_ACCOUNT_HANDLE", undefined);
-		expect(linksOf(render(<Informations />))).toEqual([]);
+		expect(outboundLinksOf(render(<Informations />))).toEqual([]);
 	});
 
 	test("avec le compte : « @compte », lié au compte, pour le joindre et pour le retrait", () => {
@@ -60,7 +79,10 @@ describe("page « Informations »", () => {
 			href: "https://www.instagram.com/spell_army/",
 			text: "@spell_army",
 		};
-		expect(linksOf(render(<Informations />))).toEqual([account, account]);
+		expect(outboundLinksOf(render(<Informations />))).toEqual([
+			account,
+			account,
+		]);
 		expect(sections()).toContainEqual([
 			"Qui traite ces données",
 			"Bernier Pacôme, éditeur du jeu, joignable par message privé sur @spell_army.",

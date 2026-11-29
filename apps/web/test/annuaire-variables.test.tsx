@@ -1,8 +1,16 @@
+import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { Directory } from "../app/annuaire/directory.tsx";
 import { SiteFrame } from "../app/frame.tsx";
+import Informations from "../app/informations/page.tsx";
 import { siteSettings } from "../app/site.ts";
-import { elementsOf, linksOf, render, textOf } from "./balisage.ts";
+import {
+	elementsOf,
+	linksOf,
+	outboundLinksOf,
+	render,
+	textOf,
+} from "./balisage.ts";
 import { emptyPage, NO_QUERY } from "./annuaire.ts";
 
 // L'annuaire se rend ici hors du routeur de Next.js, où le `useRouter()` des choix de la feuille
@@ -40,26 +48,42 @@ describe("variables du site", () => {
 	});
 });
 
-describe("ce que les variables affichent", () => {
-	// Le cadre du site autour de l'annuaire vide, tels que les rend l'environnement du moment.
-	function renderSite(): string {
-		const settings = siteSettings();
-		return render(
-			<SiteFrame settings={settings}>
-				<Directory
-					query={NO_QUERY}
-					result={emptyPage()}
-					instagramHandle={settings.instagramHandle}
-				/>
-			</SiteFrame>,
-		);
-	}
+// La page `page` dans le cadre du site, tels que les rend l'environnement du moment.
+const renderFramed = (page: ReactElement): string =>
+	render(<SiteFrame settings={siteSettings()}>{page}</SiteFrame>);
 
-	// Le titre de la page et les liens qui sortent du site.
+// Le cadre du site autour de l'annuaire vide.
+const renderSite = (): string =>
+	renderFramed(
+		<Directory
+			query={NO_QUERY}
+			result={emptyPage()}
+			instagramHandle={siteSettings().instagramHandle}
+		/>,
+	);
+
+describe("l'en-tête du site", () => {
+	test.each<[string, () => string]>([
+		["l'annuaire", renderSite],
+		["« Informations »", () => renderFramed(<Informations />)],
+		["toute autre page", () => renderFramed(<main />)],
+	])(
+		"%s : le logo, qui mène à l'accueil, puis la banderole « SAISON 1 »",
+		(_, renderPage) => {
+			const [header = ""] = elementsOf(renderPage(), "header", "site-header");
+			expect(textOf(header)).toBe("SPELL ARMY SAISON 1");
+			expect(linksOf(header)).toEqual([{ href: "/", text: "SPELL ARMY" }]);
+			expect(elementsOf(header, "p", "banderole").map(textOf)).toEqual([
+				"SAISON 1",
+			]);
+		},
+	);
+});
+
+describe("ce que les variables affichent", () => {
+	// Le titre de la page.
 	const titleOf = (html: string) =>
 		textOf(html.match(/<h1[\s\S]*?<\/h1>/)?.[0] ?? "");
-	const outboundLinks = (html: string) =>
-		linksOf(html).filter(({ href }) => !href.startsWith("/"));
 
 	test("sans variable : ni bandeau ni lien vers le compte, le titre est « L'armée », le pied mène à « Informations »", () => {
 		vi.stubEnv("BETA_BANNER", undefined);
@@ -67,7 +91,7 @@ describe("ce que les variables affichent", () => {
 		const html = renderSite();
 		expect(textOf(html)).not.toContain("BÊTA");
 		expect(titleOf(html)).toBe("L'armée");
-		expect(outboundLinks(html)).toEqual([]);
+		expect(outboundLinksOf(html)).toEqual([]);
 		expect(linksOf(html)).toContainEqual({
 			href: "/informations",
 			text: "Informations",
@@ -80,7 +104,7 @@ describe("ce que les variables affichent", () => {
 		const html = renderSite();
 		expect(textOf(html)).toMatch(/^BÊTA — version de test SPELL ARMY /);
 		expect(titleOf(html)).toBe("L'armée de @spell_army");
-		expect(outboundLinks(html)).toEqual([
+		expect(outboundLinksOf(html)).toEqual([
 			{ href: "https://www.instagram.com/spell_army/", text: "@spell_army" },
 			{ href: "https://www.instagram.com/spell_army/", text: "" },
 		]);
