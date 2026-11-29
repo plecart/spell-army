@@ -19,8 +19,8 @@ export interface VisiblePlayer {
 export interface VisiblePlayersQuery {
 	/** Une partie du pseudo, sans tenir compte de la casse ; vide ou blanche : pas de recherche. */
 	search?: string;
-	/** La classe des joueurs à rendre ; absente : toutes. */
-	classKey?: ClassKey;
+	/** Les classes des joueurs à rendre ; absent ou vide : toutes. */
+	classKeys?: readonly ClassKey[];
 	/** La page, un entier compté depuis 1, ramené dans [1, `pageCount`] ; 1 par défaut. */
 	page?: number;
 }
@@ -29,7 +29,7 @@ export interface VisiblePlayersQuery {
 export interface VisiblePlayersPage {
 	/** Les joueurs de la page, le plus récent d'abord. */
 	players: VisiblePlayer[];
-	/** Le nombre de joueurs qui portent la recherche et le filtre de classe. */
+	/** Le nombre de joueurs qui portent la recherche et dont la classe est dans le filtre. */
 	total: number;
 	/** Le nombre de joueurs de chaque classe qui portent la recherche, quel que soit le filtre. */
 	classCounts: Record<ClassKey, number>;
@@ -55,16 +55,17 @@ export interface VisiblePlayersPage {
  * une colonne de classe indexée s'il ne tient plus.
  *
  * @param executor le client, ou la transaction de l'appelant.
- * @param query la recherche, le filtre de classe et la page.
+ * @param query la recherche, les classes du filtre et la page.
  */
 export async function listVisiblePlayers(
 	executor: Executor,
-	{ search, classKey, page = 1 }: VisiblePlayersQuery,
+	{ search, classKeys = [], page = 1 }: VisiblePlayersQuery,
 ): Promise<VisiblePlayersPage> {
 	const found = await readVisiblePlayers(executor, search?.trim());
-	const matching = classKey
-		? found.filter((player) => player.classKey === classKey)
-		: found;
+	const matching =
+		classKeys.length > 0
+			? found.filter((player) => classKeys.includes(player.classKey))
+			: found;
 	return {
 		...paginate(matching, page),
 		total: matching.length,
