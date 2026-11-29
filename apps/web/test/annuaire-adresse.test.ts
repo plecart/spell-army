@@ -70,6 +70,17 @@ describe("lecture de l'adresse", () => {
 			{ classe: ["magicien", "inconnue"] },
 			{ ...NO_QUERY, classKeys: ["wizard"] },
 		],
+		[
+			"une classe répétée, vide puis connue : la connue",
+			{ classe: ["", "golem"] },
+			{ ...NO_QUERY, classKeys: ["golem"] },
+		],
+		[
+			"une classe répétée, toutes inconnues",
+			{ classe: ["inconnue", "autre"] },
+			NO_QUERY,
+		],
+		["une classe répétée, sans valeur", { classe: [] }, NO_QUERY],
 		["une classe inconnue", { classe: "inconnue" }, NO_QUERY],
 		["une classe vide", { classe: "" }, NO_QUERY],
 		["une classe accentuée", { classe: "fée" }, NO_QUERY],
