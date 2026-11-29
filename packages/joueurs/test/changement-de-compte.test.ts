@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import {
 	auditLog,
+	calibrationSettings,
 	excludedPlayers,
 	importPasses,
 	nextCombatForced,
@@ -29,7 +30,7 @@ function switchAccountQuery(): string {
 	return query;
 }
 
-test("changer le compte lu vide joueurs, exclus, journal des passes, forcés et l'audit qui nomme un joueur ; sorts, saison et le reste de l'audit restent", async () => {
+test("changer le compte lu vide joueurs, exclus, journal des passes, forcés et l'audit qui nomme un joueur ; sorts, saison, réglages et le reste de l'audit restent", async () => {
 	const db = await freshDatabase();
 	await writePage(db, followers(5));
 	await removePlayer(db, "1");
@@ -59,6 +60,7 @@ test("changer le compte lu vide joueurs, exclus, journal des passes, forcés et 
 	const kept = async () => ({
 		spells: await db.select().from(spells),
 		season: await db.select().from(seasonState),
+		settings: await db.select().from(calibrationSettings),
 	});
 	const before = await kept();
 
@@ -75,9 +77,12 @@ test("changer le compte lu vide joueurs, exclus, journal des passes, forcés et 
 		),
 	).toEqual([0, 0, 0, 0]);
 	expect(
-		(await db.select({ tool: auditLog.tool }).from(auditLog)).map(
-			({ tool }) => tool,
-		),
+		(
+			await db
+				.select({ tool: auditLog.tool })
+				.from(auditLog)
+				.orderBy(auditLog.id)
+		).map(({ tool }) => tool),
 	).toEqual(["lancer_combat", "lister_sorts"]);
 	expect(await kept()).toEqual(before);
 });
