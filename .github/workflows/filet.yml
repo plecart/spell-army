@@ -6,8 +6,8 @@
 #
 # Toute réponse en erreur, 4xx ou 5xx, fait échouer le job — un 401 comme un 500
 # (`--fail-with-body`, qui écrit aussi le corps reçu), choix du mainteneur du 2026-11-27 (PR #76).
-# Jusqu'à la saisie de la clé HikerAPI (#23), la route
-# répond 500, « configuration de l'import incomplète », et le filet est rouge.
+# Sans la clé HikerAPI ou le compte lu en Production, la route répond 500, « configuration de
+# l'import incomplète », et le filet est rouge.
 name: Filet du tic
 
 # Aucun pas ne lit le dépôt ni n'écrit : le jeton ne reçoit aucun droit (convention de `ci.yml`).
