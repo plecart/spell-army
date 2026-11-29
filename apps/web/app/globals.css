@@ -247,11 +247,18 @@ h1 a:hover {
 	color: var(--muted);
 }
 
+/* Une étiquette par classe du filtre, en rangée qui passe à la ligne. */
+.chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 1rem;
+}
+
 .chip {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.5rem;
-	margin-top: 1rem;
 	padding: 0.25rem 0.75rem;
 	border-radius: 999px;
 	font-weight: 700;
@@ -467,6 +474,12 @@ h1 a:hover {
 .class-options a[aria-current="true"] {
 	background: var(--ink);
 	color: var(--surface);
+}
+
+.class-options .check {
+	width: 1.25rem;
+	height: 1.25rem;
+	flex: none;
 }
 
 .class-options .count {

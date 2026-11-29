@@ -1,6 +1,6 @@
 # Spell Army — Direction artistique
 
-État au 2026-11-25. Ce document détaille la section « Modèles 3D » du [cadrage](etudes/00-cadrage.md)
+État au 2026-11-29. Ce document détaille la section « Modèles 3D » du [cadrage](etudes/00-cadrage.md)
 et l'organisation du site. Le cadrage fait foi en cas de désaccord (rang 1 des sources de vérité).
 Il a été arrêté avec le mainteneur sur des prototypes jetables, hors dépôt ; les captures du § 10 en
 gardent la trace.
@@ -60,7 +60,7 @@ En sombre, l'ombre décalée reste noire : une ombre claire est refusée, trop m
 |---|---|---|
 | Périmètre | **L'annuaire seul**, sur une page. Ni monstre, ni prochain monstre, ni compteur, ni prédiction : ils viennent après le MVP (cadrage, « Combat et calibrage », ligne « Site »). | Décidé |
 | Page | Une petite banderole, le titre, la recherche « Ton pseudo Instagram », puis la liste des recrues en cartes. Un clic sur une carte ouvre la fiche. | Décidé |
-| Filtre par classe | Un bouton à côté de la recherche ouvre une **feuille** depuis le bas de l'écran : « Toutes les classes » et les huit classes sur deux colonnes, chacune avec son nombre de recrues. Le filtre actif s'affiche en étiquette qu'on peut retirer. Les rangées de pastilles, qui débordent de l'écran, sont refusées. | Décidé |
+| Filtre par classe | Un bouton à côté de la recherche ouvre une **feuille** depuis le bas de l'écran : « Toutes les classes » et les huit classes sur deux colonnes, chacune avec son nombre de recrues. Plusieurs classes se cumulent, et chaque classe active s'affiche en étiquette qu'on peut retirer, dans l'ordre des classes de la feuille. La feuille reste ouverte pendant les choix et ne se ferme que par « Fermer », Échap ou un appui hors d'elle. Les rangées de pastilles, qui débordent de l'écran, sont refusées. | Décidé |
 | Pagination | 24 cartes par page ; « Précédente », « Page N sur M », « Suivante ». | Décidé |
 | Carte | Vignette du personnage sur son décor, pseudo, pastille et nom de la classe. | Décidé |
 | Vignettes | Des images rendues par un seul moteur 3D, jamais 24 scènes 3D vivantes : les navigateurs limitent le nombre de contextes WebGL. | Décidé |

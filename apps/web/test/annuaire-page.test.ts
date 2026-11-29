@@ -21,34 +21,41 @@ async function importPage() {
 }
 
 describe("page de l'annuaire", () => {
-	test("elle lit la recherche et le filtre de l'adresse, et ne rend que les recrues visibles qui les portent", async () => {
+	test("elle lit la recherche et les classes du filtre de l'adresse, et ne rend que les recrues visibles qui les portent", async () => {
 		const { Home, db } = await importPage();
 		const [kept = "", removed = "", other = ""] = idsOf("golem", 3);
 		const [wizard = ""] = idsOf("wizard", 1);
+		const [fairy = ""] = idsOf("fairy", 1);
 		await writePage(db, [
 			{ id: kept, username: "arm_golem" },
 			{ id: removed, username: "arm_retire" },
 			{ id: other, username: "autre_golem" },
 			{ id: wizard, username: "arm_mage" },
+			{ id: fairy, username: "arm_fee" },
 		]);
 		await db.insert(excludedPlayers).values({ instagramId: removed });
 		const html = render(
 			await Home({
 				params: Promise.resolve({}),
-				searchParams: Promise.resolve({ q: "ARM", classe: "golem" }),
+				searchParams: Promise.resolve({
+					q: "ARM",
+					classe: ["golem", "magicien"],
+				}),
 			}),
 		);
-		expect(elementsOf(html, "li", "card").map(textOf)).toEqual([
+		// L'ordre des cartes n'est pas le sujet : elles se comparent triées.
+		expect(elementsOf(html, "li", "card").map(textOf).sort()).toEqual([
 			"@arm_golem Golem",
+			"@arm_mage Magicien",
 		]);
 		expect(elementsOf(html, "p", "counter").map(textOf)).toEqual([
-			"1 recrue · 1 classe",
+			"2 recrues · 2 classes",
 		]);
 		const [sheet = ""] = elementsOf(html, "dialog", "sheet");
 		expect(linksOf(sheet).slice(0, 3)).toEqual([
-			{ href: "/?q=ARM", text: "Toutes les classes 2" },
-			{ href: "/?q=ARM&classe=magicien", text: "Magicien 1" },
-			{ href: "/?q=ARM&classe=golem", text: "Golem 1" },
+			{ href: "/?q=ARM", text: "Toutes les classes 3" },
+			{ href: "/?q=ARM&classe=golem", text: "Magicien 1" },
+			{ href: "/?q=ARM&classe=magicien", text: "Golem 1" },
 		]);
 	});
 });

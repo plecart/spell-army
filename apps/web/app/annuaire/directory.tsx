@@ -1,6 +1,7 @@
 import type { VisiblePlayer, VisiblePlayersPage } from "joueurs";
 import Link from "next/link";
 import { CLASS_KEYS, type ClassKey, PEDESTALS } from "personnages";
+import type { ReactNode } from "react";
 import { BACKDROP_IMAGES, classColor } from "../class-style.ts";
 import { instagramUrl } from "../site.ts";
 import { Figure } from "../vignettes/figure.tsx";
@@ -9,6 +10,7 @@ import {
 	type DirectoryQuery,
 	directoryHref,
 	MAX_SEARCH_LENGTH,
+	toggleClassKey,
 } from "./address.ts";
 import { FilterSheet } from "./filter-sheet.tsx";
 
@@ -54,8 +56,12 @@ export function Directory({
 					<ClassOptions query={query} classCounts={result.classCounts} />
 				</FilterSheet>
 			</div>
-			{query.classKey && (
-				<FilterChip search={query.search} classKey={query.classKey} />
+			{query.classKeys.length > 0 && (
+				<div className="chips">
+					{query.classKeys.map((classKey) => (
+						<FilterChip key={classKey} query={query} classKey={classKey} />
+					))}
+				</div>
 			)}
 			{result.total > 0 ? (
 				<>
@@ -88,10 +94,10 @@ const COUNT_FORMAT = new Intl.NumberFormat("fr-FR");
 const plural = (count: number, noun: string) =>
 	count >= 2 ? `${noun}s` : noun;
 
-// La recherche : un formulaire GET vers l'annuaire, qui garde la classe du filtre et revient à la
+// La recherche : un formulaire GET vers l'annuaire, qui garde les classes du filtre et revient à la
 // page 1.
 function SearchForm({
-	query: { search, classKey },
+	query: { search, classKeys },
 }: {
 	query: DirectoryQuery;
 }) {
@@ -114,64 +120,115 @@ function SearchForm({
 					spellCheck={false}
 					enterKeyHint="search"
 				/>
-				{classKey && (
+				{classKeys.map((classKey) => (
 					<input
+						key={classKey}
 						type="hidden"
 						name="classe"
 						value={CLASS_NAMES[classKey].slug}
 					/>
-				)}
+				))}
 			</form>
 		</search>
 	);
 }
 
-// Le contenu de la feuille du filtre : « Toutes les classes », puis chaque classe, avec son nombre
-// de recrues sous la recherche. Chaque lien garde la recherche et revient à la page 1.
+// Le contenu de la feuille du filtre : « Toutes les classes », qui vide le filtre, puis chaque
+// classe, qui s'y coche ou s'en décoche, avec son nombre de recrues sous la recherche. Chaque lien
+// garde la recherche et revient à la page 1.
 function ClassOptions({
-	query,
+	query: { search, classKeys },
 	classCounts,
 }: {
 	query: DirectoryQuery;
 	classCounts: Record<ClassKey, number>;
 }) {
-	const option = (classKey: ClassKey | undefined, count: number) => (
-		<li key={classKey ?? "all"}>
-			<a
-				href={directoryHref({ search: query.search, classKey })}
-				aria-current={classKey === query.classKey ? "true" : undefined}
-			>
-				{classKey && <span className="dot" style={classColor(classKey)} />}
-				{classKey ? CLASS_NAMES[classKey].label : "Toutes les classes"}
-				<span className="count">{COUNT_FORMAT.format(count)}</span>
-			</a>
-		</li>
-	);
 	const total = CLASS_KEYS.reduce(
 		(sum, classKey) => sum + classCounts[classKey],
 		0,
 	);
 	return (
 		<ul className="class-options">
-			{option(undefined, total)}
-			{CLASS_KEYS.map((classKey) => option(classKey, classCounts[classKey]))}
+			<ClassOption
+				href={directoryHref({ search })}
+				current={classKeys.length === 0}
+				count={total}
+			>
+				Toutes les classes
+			</ClassOption>
+			{CLASS_KEYS.map((classKey) => {
+				const checked = classKeys.includes(classKey);
+				return (
+					<ClassOption
+						key={classKey}
+						href={directoryHref({
+							search,
+							classKeys: toggleClassKey(classKeys, classKey),
+						})}
+						current={checked}
+						count={classCounts[classKey]}
+					>
+						<span className="dot" style={classColor(classKey)} />
+						{CLASS_NAMES[classKey].label}
+						{checked && (
+							<svg className="check" viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M5 12l5 5 9-10" />
+							</svg>
+						)}
+					</ClassOption>
+				);
+			})}
 		</ul>
 	);
 }
 
-// L'étiquette du filtre actif, dont le lien le retire en gardant la recherche.
+// Un choix de la feuille, mis en avant quand il est `current`, suivi de son nombre de recrues. Son
+// lien change l'adresse sans recharger la page ni la faire défiler : la page garde l'état de ses
+// composants quand seuls les paramètres de l'adresse changent (next 16.4.6,
+// `dist/client/components/layout-router.js`, clé d'état d'un segment), et la feuille reste donc
+// ouverte. Sans JavaScript, il mène à `href` en rechargeant la page.
+function ClassOption({
+	href,
+	current,
+	count,
+	children,
+}: {
+	href: string;
+	current: boolean;
+	count: number;
+	children: ReactNode;
+}) {
+	return (
+		<li>
+			<Link
+				href={href}
+				scroll={false}
+				aria-current={current ? "true" : undefined}
+			>
+				{children}
+				<span className="count">{COUNT_FORMAT.format(count)}</span>
+			</Link>
+		</li>
+	);
+}
+
+// L'étiquette d'une classe du filtre, dont le lien la retire seule, en gardant la recherche et les
+// autres classes, à la page 1.
 function FilterChip({
-	search,
+	query: { search, classKeys },
 	classKey,
 }: {
-	search: string;
+	query: DirectoryQuery;
 	classKey: ClassKey;
 }) {
 	const { label } = CLASS_NAMES[classKey];
 	return (
 		<a
 			className="chip"
-			href={directoryHref({ search })}
+			href={directoryHref({
+				search,
+				classKeys: toggleClassKey(classKeys, classKey),
+			})}
 			aria-label={`Retirer le filtre ${label}`}
 		>
 			{label}
@@ -183,7 +240,7 @@ function FilterChip({
 // « N recrues · K classes » : les recrues sous la recherche et le filtre, et le nombre de leurs
 // classes.
 function Counter({
-	query,
+	query: { classKeys },
 	result: { total, classCounts },
 }: {
 	query: DirectoryQuery;
@@ -192,7 +249,7 @@ function Counter({
 	const classes = CLASS_KEYS.filter(
 		(classKey) =>
 			classCounts[classKey] > 0 &&
-			(!query.classKey || classKey === query.classKey),
+			(classKeys.length === 0 || classKeys.includes(classKey)),
 	).length;
 	return (
 		<p className="counter">

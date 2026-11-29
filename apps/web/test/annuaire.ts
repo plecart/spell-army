@@ -5,7 +5,11 @@ import { type ClassKey, perClass } from "personnages";
 import type { DirectoryQuery } from "../app/annuaire/address.ts";
 
 /** L'adresse nue : sans recherche, sans filtre, à la page 1. */
-export const NO_QUERY: DirectoryQuery = { search: "", page: 1 };
+export const NO_QUERY: DirectoryQuery = {
+	search: "",
+	classKeys: [],
+	page: 1,
+};
 
 /** Le nombre par classe, à zéro pour toute classe absente de `counts`. */
 export const classCounts = (counts: Partial<Record<ClassKey, number>>) =>
