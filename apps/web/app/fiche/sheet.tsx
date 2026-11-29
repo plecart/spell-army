@@ -13,7 +13,7 @@ import { once } from "../once.ts";
 export type SheetClose = "back" | "home";
 
 /**
- * La fermeture que partagent les gestes de la feuille, gardée par `once` : un double clic sur
+ * La fermeture que partagent les gestes de la modale, gardée par `once` : un double clic sur
  * « Fermer », ou « Fermer » puis Échap, reculerait sinon de deux pas, hors de l'annuaire laissé
  * derrière, voire hors du site. `router` est le routeur de Next.js, ou tout objet qui a son `back`
  * et son `push`.
@@ -26,20 +26,23 @@ export function sheetCloseOf(
 }
 
 /**
- * La feuille qui porte la fiche par-dessus l'annuaire (direction artistique § 3, « Fiche ») : un
- * `<dialog>` modal, ouvert au montage et nommé par le titre `labelledBy`, qui monte du bas de
- * l'écran et défile en lui-même (`globals.css`, `.sheet`). Le navigateur y porte le focus et rend
- * inerte le reste de la page. Le bouton « Fermer », Échap et un appui hors de la feuille la
+ * La modale qui porte la fiche par-dessus l'annuaire (direction artistique § 3, « Fiche ») : un
+ * `<dialog>` modal, ouvert au montage, au centre de l'écran (`globals.css`, `.sheet.modal`). En
+ * haut, son titre `title`, d'identifiant `labelledBy`, qui la nomme, et le bouton « Fermer »
+ * restent en place ; en dessous, `children` défile seul. Le navigateur y porte le focus et rend
+ * inerte le reste de la page. Le bouton « Fermer », Échap et un appui hors de la modale la
  * ferment par la route, selon `onClose`, une seule fois : un second geste avant que la route ne
- * retire la feuille ne fait rien. Le retour du navigateur la ferme aussi, par la route.
- * Démontée, la feuille rend le focus à l'élément qui l'avait à son ouverture, la carte d'origine,
+ * retire la modale ne fait rien. Le retour du navigateur la ferme aussi, par la route.
+ * Démontée, la modale rend le focus à l'élément qui l'avait à son ouverture, la carte d'origine,
  * s'il est encore dans la page : un `<dialog>` retiré par la navigation ne le rend pas.
  */
 export function Sheet({
+	title,
 	labelledBy,
 	onClose,
 	children,
 }: {
+	title: string;
 	labelledBy: string;
 	onClose: SheetClose;
 	children: ReactNode;
@@ -52,7 +55,7 @@ export function Sheet({
 		dialog?.showModal();
 		return () => {
 			// Fermée avant de rendre le focus : remontée aussitôt (mode strict de React, en
-			// développement), la feuille se rouvre depuis le même élément.
+			// développement), la modale se rouvre depuis le même élément.
 			dialog?.close();
 			if (opener instanceof HTMLElement && opener.isConnected) {
 				opener.focus();
@@ -64,13 +67,13 @@ export function Sheet({
 	// `client/components/navigation.js`, `useRouter`).
 	const [close] = useState(() => sheetCloseOf(onClose, router));
 	return (
-		// biome-ignore lint/a11y/useKeyWithClickEvents: au clavier, Échap ferme déjà la feuille ; ce clic n'est que l'appui hors de la feuille.
+		// biome-ignore lint/a11y/useKeyWithClickEvents: au clavier, Échap ferme déjà la modale ; ce clic n'est que l'appui hors de la modale.
 		<dialog
-			className="sheet"
+			className="sheet modal"
 			aria-labelledby={labelledBy}
 			ref={sheet}
 			onCancel={(event) => {
-				// Échap ferme par la route, qui retire la feuille, et non par le navigateur seul.
+				// Échap ferme par la route, qui retire la modale, et non par le navigateur seul.
 				event.preventDefault();
 				close();
 			}}
@@ -80,10 +83,11 @@ export function Sheet({
 				}
 			}}
 		>
-			<div className="sheet-body">
+			<div className="sheet-header">
+				<h2 id={labelledBy}>{title}</h2>
 				<button
 					type="button"
-					className="icon-button sheet-close"
+					className="icon-button"
 					aria-label="Fermer"
 					onClick={close}
 				>
@@ -91,8 +95,8 @@ export function Sheet({
 						<path d="M6 6l12 12M18 6L6 18" />
 					</svg>
 				</button>
-				{children}
 			</div>
+			<div className="sheet-body">{children}</div>
 		</dialog>
 	);
 }

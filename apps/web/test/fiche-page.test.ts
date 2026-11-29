@@ -14,7 +14,7 @@ import type { SheetClose } from "../app/fiche/sheet.tsx";
 import { elementsOf, render, textOf } from "./balisage.ts";
 
 // Les pages s'appellent ici comme des fonctions, hors d'une requête et du routeur de Next.js, où
-// `connection()` et le `useRouter()` de la feuille lèveraient : l'un attend, l'autre rend un routeur
+// `connection()` et le `useRouter()` de la modale lèveraient : l'un attend, l'autre rend un routeur
 // vide, que le rendu au serveur n'appelle pas.
 vi.mock(import("next/server"), () => ({
 	connection: async () => undefined,
@@ -65,7 +65,7 @@ async function renderPage(
 
 /**
  * Les destinations de fermeture que porte l'élément `page`, lues sur la prop `onClose` de sa racine
- * et de ses enfants directs : la feuille de la fiche, seule ou dans le fragment de la page.
+ * et de ses enfants directs : la modale de la fiche, seule ou dans le fragment de la page.
  */
 function closesOf(page: ReactElement<{ children?: ReactNode }>): SheetClose[] {
 	return [page, ...Children.toArray(page.props.children)]
@@ -74,7 +74,7 @@ function closesOf(page: ReactElement<{ children?: ReactNode }>): SheetClose[] {
 }
 
 /**
- * Les fichiers d'`app/` dont le balisage rend la feuille de la fiche, `<FicheSheet`, en chemins à
+ * Les fichiers d'`app/` dont le balisage rend la modale de la fiche, `<FicheSheet`, en chemins à
  * barres obliques.
  */
 function fichePageFiles(): string[] {
@@ -97,9 +97,9 @@ describe.each<[keyof Pages, string, SheetClose]>([
 	["intercepted", "ouverte d'un clic", "back"],
 ])("fiche %s (%s)", (name, _, close) => {
 	/**
-	 * Où se referme la feuille : en arrière, à l'annuaire laissé dans son état (fiche ouverte d'un
+	 * Où se referme la modale : en arrière, à l'annuaire laissé dans son état (fiche ouverte d'un
 	 * clic), ou vers `/` (fiche ouverte d'un lien partagé, sans annuaire derrière elle). Source : les
-	 * pages qui rendent la feuille de la fiche, relevées par `git grep -n "onClose" apps/web/app` le
+	 * pages qui rendent la modale de la fiche, relevées par `git grep -n "onClose" apps/web/app` le
 	 * 2026-11-22 : 2 recensées ; avant ce test, 2 restaient vertes, leur destination inversée
 	 * (mutation de la passe 2 de relecture de l'issue #18). Le test « seules les deux pages de la
 	 * table… » recompte la population à chaque exécution.
@@ -110,21 +110,20 @@ describe.each<[keyof Pages, string, SheetClose]>([
 		expect(closesOf(await pageOf(pages, name, RECRUIT))).toEqual([close]);
 	});
 
-	test("une recrue visible : sa fiche, dans une feuille que nomme son titre", async () => {
+	test("une recrue visible : sa fiche, dans une modale que nomme son titre, le titre et « Fermer » hors du corps qui défile", async () => {
 		const { pages, db } = await importPages();
 		await writePage(db, [{ id: RECRUIT, username: "nathan_croque" }]);
-		// Les feuilles qui portent une fiche ; la page directe porte aussi celle du filtre.
-		const sheets = elementsOf(
+		const modals = elementsOf(
 			await renderPage(pages, name, RECRUIT),
 			"dialog",
-			"sheet",
-		).filter((dialog) => dialog.includes('<article class="fiche"'));
-		expect(sheets).toHaveLength(1);
-		const [sheet = ""] = sheets;
-		expect(sheet).toMatch(
-			/^<dialog class="sheet" aria-labelledby="fiche-title"><div class="sheet-body"><button [^>]*aria-label="Fermer"/,
+			"sheet modal",
 		);
-		expect(sheet).toContain('<h2 id="fiche-title">@nathan_croque</h2>');
+		expect(modals).toHaveLength(1);
+		const [modal = ""] = modals;
+		// L'en-tête, le titre puis « Fermer », se referme avant le corps qui défile et porte la fiche.
+		expect(modal).toMatch(
+			/^<dialog class="sheet modal" aria-labelledby="fiche-title"><div class="sheet-header"><h2 id="fiche-title">@nathan_croque<\/h2><button [^>]*aria-label="Fermer"[^>]*>[\s\S]*?<\/button><\/div><div class="sheet-body"><article class="fiche"/,
+		);
 	});
 
 	test.each<
@@ -151,7 +150,7 @@ describe.each<[keyof Pages, string, SheetClose]>([
 	});
 });
 
-test("seules les deux pages de la table rendent la feuille de la fiche", () => {
+test("seules les deux pages de la table rendent la modale de la fiche", () => {
 	expect(fichePageFiles()).toEqual([
 		"@fiche/(.)recrues/[identifiant]/page.tsx",
 		"recrues/[identifiant]/page.tsx",
@@ -173,8 +172,19 @@ test("ouverte directement, la fiche se pose sur l'annuaire à sa page 1, sans fi
 		"2 recrues · 1 classe",
 	]);
 	expect(html.indexOf('<main class="directory">')).toBeLessThan(
-		html.indexOf('<dialog class="sheet"'),
+		html.indexOf('<dialog class="sheet modal"'),
 	);
+});
+
+test("ouverte directement, seule la fiche est une modale : la feuille du filtre reste une feuille", async () => {
+	const { pages, db } = await importPages();
+	await writePage(db, [{ id: RECRUIT, username: "nathan_croque" }]);
+	const html = await renderPage(pages, "direct", RECRUIT);
+	expect(
+		[...html.matchAll(/<dialog class="([^"]*)"/g)].map(
+			([, className]) => className,
+		),
+	).toEqual(["sheet", "sheet modal"]);
 });
 
 test("ouverte d'un clic, la fiche vient seule : l'annuaire reste celui laissé derrière", async () => {

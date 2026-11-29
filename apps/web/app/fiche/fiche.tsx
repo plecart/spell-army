@@ -9,24 +9,23 @@ import { Sheet, type SheetClose } from "./sheet.tsx";
 import { SpellCard } from "./spell-card.tsx";
 import { verdictPhraseOf } from "./verdict-phrase.ts";
 
-// L'identifiant du titre de la fiche, qui nomme la feuille qui la porte (`aria-labelledby`).
+// L'identifiant du titre de la fiche, qui nomme la modale qui la porte (`aria-labelledby`).
 const FICHE_TITLE_ID = "fiche-title";
 
 // Le plafond d'une stat, une barre pleine (game design § 1, « Statistiques »).
 const STAT_MAX = 15;
 
 /**
- * La fiche d'une recrue `player` (direction artistique § 3, « Fiche »), dans l'ordre du prototype :
- * @pseudo, la scène sur le décor de sa classe, la classe et l'arrivée, la phrase de verdict, les
- * quatre stats de `characterOf`, puis la carte de son sort. La fiche prend la couleur de sa classe.
+ * La fiche d'une recrue `player` (direction artistique § 3, « Fiche »), dans l'ordre du prototype
+ * sous son @pseudo, titre de la modale qui la porte (`FicheSheet`) : la scène sur le décor de sa
+ * classe, la classe et l'arrivée, la phrase de verdict, les quatre stats de `characterOf`, puis la
+ * carte de son sort. La fiche prend la couleur de sa classe.
  */
 export function Fiche({ player }: { player: PlayerSheet }) {
-	const { instagramId, username, classKey, arrivedAt, spell, poolSize } =
-		player;
+	const { instagramId, classKey, arrivedAt, spell, poolSize } = player;
 	const character = characterOf(instagramId);
 	return (
 		<article className="fiche" style={classColor(classKey)}>
-			<h2 id={FICHE_TITLE_ID}>@{username}</h2>
 			<LiveStage classKey={classKey} />
 			<p className="class-name">
 				<span className="dot" />
@@ -54,8 +53,8 @@ export function Fiche({ player }: { player: PlayerSheet }) {
 }
 
 /**
- * La fiche de `player` dans la feuille qui la porte par-dessus l'annuaire, nommée par son titre et
- * refermée selon `onClose`.
+ * La fiche de `player` dans la modale qui la porte par-dessus l'annuaire, nommée par son titre,
+ * @pseudo, et refermée selon `onClose`.
  */
 export function FicheSheet({
 	player,
@@ -65,7 +64,11 @@ export function FicheSheet({
 	onClose: SheetClose;
 }) {
 	return (
-		<Sheet labelledBy={FICHE_TITLE_ID} onClose={onClose}>
+		<Sheet
+			title={`@${player.username}`}
+			labelledBy={FICHE_TITLE_ID}
+			onClose={onClose}
+		>
 			<Fiche player={player} />
 		</Sheet>
 	);

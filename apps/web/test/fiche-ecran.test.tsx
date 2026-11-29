@@ -27,9 +27,8 @@ const renderFiche = (player: PlayerSheet = RECRUIT) =>
 	render(<Fiche player={player} />);
 
 describe("fiche d'une recrue", () => {
-	test("@pseudo en titre, puis la pastille et le nom de la classe, l'arrivée et la phrase de verdict", () => {
+	test("la pastille et le nom de la classe, l'arrivée et la phrase de verdict", () => {
 		const html = renderFiche();
-		expect(html).toMatch(/<h2 id="fiche-title">@nathan_croque<\/h2>/);
 		expect(elementsOf(html, "p", "class-name").map(textOf)).toEqual([
 			"Vampire Recrue depuis le 9 novembre 2026",
 		]);
@@ -38,10 +37,10 @@ describe("fiche d'une recrue", () => {
 		]);
 	});
 
-	test("dans l'ordre du prototype : titre, scène, classe, verdict, stats, points, « Son sort », carte du sort", () => {
+	// Le titre, au-dessus, est celui de la modale qui porte la fiche (`fiche-page.test.ts`).
+	test("dans l'ordre du prototype : scène, classe, verdict, stats, points, « Son sort », carte du sort", () => {
 		const html = renderFiche();
 		const positions = [
-			"<h2 ",
 			'class="vignette"',
 			'class="class-name"',
 			'class="verdict"',
