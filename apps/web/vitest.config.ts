@@ -16,6 +16,7 @@ export default databaseTestConfig([
 	"test/fiche-mouvement.test.ts",
 	"test/fiche-scene-vivante.test.ts",
 	"test/fiche-verdict.test.ts",
+	"test/icones.test.ts",
 	"test/image.test.ts",
 	"test/informations.test.tsx",
 	"test/jeton.test.ts",
