@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
+import { HeaderStart } from "./header-start.tsx";
 import { instagramUrl, type SiteSettings } from "./site.ts";
 import { ThemeToggle } from "./theme-toggle.tsx";
 
 /**
  * Le cadre de chaque page du site : le bandeau bêta quand il est réglé (ADR 0004, « Bandeau
- * bêta »), l'en-tête et son bouton de thème, la page, puis le pied, qui mène au compte Instagram
- * quand il est réglé.
+ * bêta »), l'en-tête, dont le début suit la page (`HeaderStart`) et que le bouton de thème termine,
+ * la page, puis le pied, qui mène au compte Instagram quand il est réglé.
  */
 export function SiteFrame({
 	settings: { betaBanner, instagramHandle },
@@ -18,9 +19,7 @@ export function SiteFrame({
 		<>
 			{betaBanner && <p className="beta">BÊTA — version de test</p>}
 			<header className="site-header">
-				<a className="logo" href="/">
-					SPELL ARMY
-				</a>
+				<HeaderStart />
 				<ThemeToggle />
 			</header>
 			{children}

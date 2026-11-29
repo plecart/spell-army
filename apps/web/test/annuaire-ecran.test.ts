@@ -40,9 +40,9 @@ const FILTERED: DirectoryQuery = {
 const THIN = "\u202f";
 
 describe("en-tête de l'annuaire", () => {
-	test("la banderole et le chapeau, textes fixes, avant le titre puis après", () => {
+	test("le titre en tête, sans banderole, puis le chapeau, texte fixe", () => {
 		expect(textOf(renderDirectory(NO_QUERY, {}))).toMatch(
-			/^SAISON 1 · L'ARMÉE SE RASSEMBLE L'armée Chaque abonné du compte est une recrue, avec sa classe, ses stats et son sort\. Trouve la tienne\. /,
+			/^L'armée Chaque abonné du compte est une recrue, avec sa classe, ses stats et son sort\. Trouve la tienne\. /,
 		);
 	});
 });

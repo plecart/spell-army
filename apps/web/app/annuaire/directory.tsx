@@ -34,9 +34,6 @@ export function Directory({
 		!query.search && CLASS_KEYS.every((key) => result.classCounts[key] === 0);
 	return (
 		<main className="directory">
-			<p className="banderole">
-				<span>SAISON 1 · L'ARMÉE SE RASSEMBLE</span>
-			</p>
 			<h1>
 				L'armée
 				{instagramHandle && (

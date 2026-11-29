@@ -8,6 +8,7 @@ export default databaseTestConfig([
 	"test/aucune-requete-libre.test.ts",
 	"test/cache-du-cdn.test.ts",
 	"test/configuration-vercel.test.ts",
+	"test/en-tete.test.tsx",
 	"test/en-tetes-de-securite.test.ts",
 	"test/fiche-arrivee.test.ts",
 	"test/fiche-ecran.test.tsx",
