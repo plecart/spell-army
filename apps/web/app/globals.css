@@ -387,8 +387,8 @@ h1 a:hover {
 	text-align: center;
 }
 
-/* La feuille du filtre, qui monte du bas de l'écran. Sans marge intérieure : un appui sur le fond
-   atteint le `<dialog>` lui-même (`filter-sheet.tsx`). */
+/* Les feuilles du filtre et de la fiche, qui montent du bas de l'écran. Sans marge intérieure : un
+   appui sur le fond atteint le `<dialog>` lui-même (`filter-sheet.tsx`, `fiche/sheet.tsx`). */
 
 .sheet {
 	width: 100%;
@@ -404,7 +404,7 @@ h1 a:hover {
 }
 
 .sheet[open] {
-	animation: rise 0.2s ease-out;
+	animation: rise 0.15s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
