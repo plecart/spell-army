@@ -1,6 +1,6 @@
 # Spell Army — Cadrage
 
-État au 2026-11-28. Ce document rassemble ce qui a été décidé en conversation. Les ADR (`docs/adr/`),
+État au 2026-11-29. Ce document rassemble ce qui a été décidé en conversation. Les ADR (`docs/adr/`),
 le [game design](../game-design.md) et la [direction artistique](../direction-artistique.md) en détaillent des parties ; il sert de source au PRD.
 
 Trois statuts, à ne pas confondre :
@@ -24,6 +24,9 @@ Trois statuts, à ne pas confondre :
 - **Deux phases** : (1) joueurs, personnages, moteur de combat, site ; (2) vidéo.
 - **Deux environnements sur le compte dédié du jeu** : la prod, publique, et une pré-prod réservée
   au mainteneur qui prépare les prochaines fonctionnalités sur une copie des données de la prod.
+  Seule exception, l'essai réel du fournisseur d'abonnés (#23) : la prod lit d'abord le compte
+  personnel du mainteneur, puis bascule sur le compte du jeu, sa base vidée des joueurs, des
+  identifiants exclus et du curseur de l'essai.
 
 ## 2. Décisions
 
@@ -50,8 +53,8 @@ Trois statuts, à ne pas confondre :
    à la réserve entre-temps.
 3. Deux passes : une rapide chaque heure (depuis le haut de la liste, arrêt après une page entière de
    joueurs connus) ; une complète chaque semaine qui rattrape tout oubli.
-4. Contrôle : notre nombre de joueurs doit rester supérieur ou égal au nombre d'abonnés affiché par
-   Instagram ; sinon une passe complète part seule.
+4. Contrôle : notre nombre de joueurs, plus les identifiants retirés, doit rester supérieur ou égal
+   au nombre d'abonnés affiché par Instagram ; sinon une passe complète part seule.
 5. Chaque page est écrite d'un bloc ; un verrou empêche deux passes simultanées ; un journal des imports
    est consultable et relançable par le MCP ; alerte après plusieurs échecs.
 6. Le combat fige l'armée : il prend les joueurs vus avant minuit.
@@ -90,7 +93,7 @@ Trois statuts, à ne pas confondre :
 | Back-office | Aucun. Un serveur MCP, piloté depuis Claude, le remplace. | Décidé |
 | Authentification MCP | Jeton fixe en v1 (seul le poste du mainteneur) ; OAuth plus tard. | Décidé |
 | Cloudflare | DNS seul avec DNSSEC. La sécurité est portée par Vercel, tous les leviers du plan gratuit activés. | Décidé |
-| Pré-prod et prod | Sur le compte du jeu : la prod, publique, sur le domaine nu ; la pré-prod, réservée au mainteneur derrière la connexion Vercel, sur `beta.<domaine>`, avec les données de la prod copiées à la création de sa branche Neon puis recopiées à la demande. | Décidé |
+| Pré-prod et prod | Sur le compte du jeu : la prod, publique, sur le domaine nu ; la pré-prod, réservée au mainteneur derrière la connexion Vercel, sur `beta.<domaine>`, avec les données de la prod copiées à la création de sa branche Neon puis recopiées à la demande. Seule exception, l'essai réel du fournisseur d'abonnés (#23) : la prod lit d'abord le compte personnel du mainteneur, puis bascule sur le compte du jeu, sa base vidée des joueurs, des identifiants exclus et du curseur de l'essai. | Décidé |
 | Bandeau bêta | La pré-prod affiche un bandeau « bêta » pour qu'on ne la confonde pas avec la prod. Il est piloté par une variable d'environnement, pas par du code propre à chaque environnement. | Décidé |
 | Nom de domaine | Un domaine entièrement au nom du projet : aucune adresse Vercel visible par le public. `spellarmy.com`, acheté chez Cloudflare Registrar le 2026-11-23 ([ADR 0004](../adr/0004-environnements-domaine-et-securite.md)). | Décidé |
 | Secrets | Tout ce qui est sensible (jetons, mots de passe des comptes, codes de récupération) est conservé dans KeePassXC, qui fait référence. Aucun secret dans le dépôt, dans une issue ou dans une conversation. En fin de projet, le mainteneur sauvegarde la base sur un disque externe. | Décidé |
