@@ -492,7 +492,9 @@ h1 a:hover {
 	text-decoration: none;
 }
 
-.class-options a[aria-current="true"] {
+/* Le choix mis en avant, « Toutes les classes » sans filtre, et chaque classe cochée, qui porte sa
+   coche. */
+.class-options a:is([aria-current="true"], :has(.check)) {
 	background: var(--ink);
 	color: var(--surface);
 }
@@ -509,7 +511,7 @@ h1 a:hover {
 	font-weight: 600;
 }
 
-.class-options a[aria-current="true"] .count {
+.class-options a:is([aria-current="true"], :has(.check)) .count {
 	color: inherit;
 }
 

@@ -3,6 +3,7 @@ import { databaseTestConfig } from "donnees/test/vitest-config";
 // Les fichiers de test qui ne joignent aucune base.
 export default databaseTestConfig([
 	"test/annuaire-adresse.test.ts",
+	"test/annuaire-choix.test.ts",
 	"test/annuaire-ecran.test.ts",
 	"test/annuaire-variables.test.tsx",
 	"test/aucune-requete-libre.test.ts",

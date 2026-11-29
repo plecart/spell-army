@@ -1,7 +1,7 @@
 import type { VisiblePlayersPage } from "joueurs";
 import { BACKDROPS, CLASS_KEYS } from "personnages";
 import { createElement } from "react";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import {
 	type DirectoryQuery,
 	readDirectoryQuery,
@@ -9,6 +9,13 @@ import {
 import { Directory } from "../app/annuaire/directory.tsx";
 import { classCounts, emptyPage, NO_QUERY, recruit } from "./annuaire.ts";
 import { elementsOf, linksOf, render, textOf } from "./balisage.ts";
+
+// L'annuaire se rend ici hors du routeur de Next.js, où le `useRouter()` des choix de la feuille
+// lèverait ; le rendu au serveur n'appelle pas le routeur qu'il reçoit.
+vi.mock(import("next/navigation"), async (importOriginal) => ({
+	...(await importOriginal()),
+	useRouter: () => ({}) as never,
+}));
 
 function renderDirectory(
 	query: DirectoryQuery,
@@ -120,9 +127,9 @@ describe("feuille du filtre", () => {
 			[],
 		],
 		[
-			"sous le filtre Magicien et Golem, ces deux classes sont mises en avant et cochées",
+			"sous le filtre Magicien et Golem, ces deux classes sont cochées, d'une coche nommée « cochée », et aucun choix n'est mis en avant",
 			FILTERED,
-			["Magicien 160", "Golem 12"],
+			[],
 			["Magicien 160", "Golem 12"],
 		],
 	])("%s", (_, query, current, checked) => {
@@ -131,7 +138,10 @@ describe("feuille du filtre", () => {
 			current,
 		);
 		expect(
-			sheetLinksWith(html, /<svg class="check"[^>]*aria-hidden="true"/),
+			sheetLinksWith(
+				html,
+				/<svg class="check" role="img" aria-label="cochée"[^>]*>/,
+			),
 		).toEqual(checked);
 	});
 

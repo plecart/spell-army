@@ -5,6 +5,13 @@ import { idsOf } from "personnages/test/identifiants";
 import { describe, expect, inject, onTestFinished, test, vi } from "vitest";
 import { elementsOf, linksOf, render, textOf } from "./balisage.ts";
 
+// L'annuaire se rend ici hors du routeur de Next.js, où le `useRouter()` des choix de la feuille
+// lèverait ; le rendu au serveur n'appelle pas le routeur qu'il reçoit.
+vi.mock(import("next/navigation"), async (importOriginal) => ({
+	...(await importOriginal()),
+	useRouter: () => ({}) as never,
+}));
+
 /** La page de l'annuaire et le client qu'elle ouvre, évalués à neuf sur une base migrée neuve. */
 async function importPage() {
 	vi.stubEnv(
