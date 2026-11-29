@@ -1,8 +1,11 @@
 import type { VisiblePlayersPage } from "joueurs";
-import { BACKDROPS } from "personnages";
+import { BACKDROPS, CLASS_KEYS } from "personnages";
 import { createElement } from "react";
 import { describe, expect, test } from "vitest";
-import type { DirectoryQuery } from "../app/annuaire/address.ts";
+import {
+	type DirectoryQuery,
+	readDirectoryQuery,
+} from "../app/annuaire/address.ts";
 import { Directory } from "../app/annuaire/directory.tsx";
 import { classCounts, emptyPage, NO_QUERY, recruit } from "./annuaire.ts";
 import { elementsOf, linksOf, render, textOf } from "./balisage.ts";
@@ -26,8 +29,12 @@ const ARMY = classCounts({
 	fairy: 200,
 });
 
-// La recherche « arm », le filtre Golem, la page 2.
-const FILTERED: DirectoryQuery = { search: "arm", classKey: "golem", page: 2 };
+// La recherche « arm », le filtre Magicien et Golem, la page 2.
+const FILTERED: DirectoryQuery = {
+	search: "arm",
+	classKeys: ["wizard", "golem"],
+	page: 2,
+};
 
 // Le séparateur des milliers en français : l'espace fine insécable (Intl, locale « fr-FR »).
 const THIN = "\u202f";
@@ -47,18 +54,19 @@ describe("recherche", () => {
 			/<form [\s\S]*<\/form>/,
 		)?.[0];
 
-	test("un formulaire GET vers l'annuaire, au champ « q » prérempli, qui garde la classe du filtre et revient à la page 1", () => {
+	test("un formulaire GET vers l'annuaire, au champ « q » prérempli, qui garde les classes du filtre, dans l'ordre des classes, et revient à la page 1", () => {
 		const form = searchFormOf(
-			renderDirectory(FILTERED, { total: 12, classCounts: ARMY }),
+			renderDirectory(FILTERED, { total: 172, classCounts: ARMY }),
 		);
 		const opening = form?.match(/^<form [^>]*>/)?.[0];
 		expect(opening).toContain('action="/"');
 		expect(opening).toContain('method="get"');
 		expect(form).toMatch(/<input [^>]*name="q"[^>]*value="arm"/);
 		expect(form).toMatch(/<input [^>]*placeholder="Ton pseudo Instagram"/);
-		expect(form).toContain(
+		expect(form?.match(/<input type="hidden"[^>]*>/g)).toEqual([
+			'<input type="hidden" name="classe" value="magicien"/>',
 			'<input type="hidden" name="classe" value="golem"/>',
-		);
+		]);
 		expect(form).not.toContain('name="page"');
 	});
 
@@ -70,44 +78,61 @@ describe("recherche", () => {
 });
 
 describe("feuille du filtre", () => {
-	test("« Toutes les classes » puis les huit classes, chacune avec son nombre ; chaque lien garde la recherche et revient à la page 1", () => {
+	test("« Toutes les classes », qui vide le filtre, puis les huit classes, chacune avec son nombre, qui s'y coche ou s'en décoche ; chaque lien garde la recherche et revient à la page 1", () => {
 		const html = renderDirectory(FILTERED, {
-			total: 12,
+			total: 172,
 			classCounts: ARMY,
 			page: 2,
-			pageCount: 2,
+			pageCount: 8,
 		});
 		const [sheet = ""] = elementsOf(html, "dialog", "sheet");
+		// L'adresse du filtre en cours, à laquelle une classe non cochée s'ajoute.
+		const kept = "/?q=arm&classe=magicien&classe=golem";
 		expect(linksOf(sheet)).toEqual([
 			{ href: "/?q=arm", text: `Toutes les classes 1${THIN}284` },
-			{ href: "/?q=arm&classe=magicien", text: "Magicien 160" },
-			{ href: "/?q=arm&classe=golem", text: "Golem 12" },
-			{ href: "/?q=arm&classe=guerrier", text: "Guerrier 170" },
-			{ href: "/?q=arm&classe=nain", text: "Nain 165" },
-			{ href: "/?q=arm&classe=vampire", text: "Vampire 190" },
-			{ href: "/?q=arm&classe=druide", text: "Druide 187" },
-			{ href: "/?q=arm&classe=paysan", text: "Paysan 200" },
-			{ href: "/?q=arm&classe=fee", text: "Fée 200" },
+			{ href: "/?q=arm&classe=golem", text: "Magicien 160" },
+			{ href: "/?q=arm&classe=magicien", text: "Golem 12" },
+			{ href: `${kept}&classe=guerrier`, text: "Guerrier 170" },
+			{ href: `${kept}&classe=nain`, text: "Nain 165" },
+			{ href: `${kept}&classe=vampire`, text: "Vampire 190" },
+			{ href: `${kept}&classe=druide`, text: "Druide 187" },
+			{ href: `${kept}&classe=paysan`, text: "Paysan 200" },
+			{ href: `${kept}&classe=fee`, text: "Fée 200" },
 		]);
 	});
 
-	// Le texte des liens marqués comme courants.
-	const currentLinks = (html: string) =>
-		[...html.matchAll(/<a [^>]*aria-current="true"[^>]*>([\s\S]*?)<\/a>/g)].map(
-			([, inner = ""]) => textOf(inner),
-		);
-
-	test.each<[string, DirectoryQuery, string]>([
+	// Le texte des liens de la feuille dont le balisage porte `marker`.
+	const sheetLinksWith = (html: string, marker: RegExp) =>
 		[
-			"sans filtre, « Toutes les classes »",
+			...(elementsOf(html, "dialog", "sheet")[0] ?? "").matchAll(
+				/<a [^>]*>[\s\S]*?<\/a>/g,
+			),
+		]
+			.map(([link]) => link)
+			.filter((link) => marker.test(link))
+			.map(textOf);
+
+	test.each<[string, DirectoryQuery, string[], string[]]>([
+		[
+			"sans filtre, « Toutes les classes » est mise en avant, sans coche",
 			NO_QUERY,
-			`Toutes les classes 1${THIN}284`,
+			[`Toutes les classes 1${THIN}284`],
+			[],
 		],
-		["sous le filtre Golem, « Golem »", FILTERED, "Golem 12"],
-	])("%s est marquée comme courante", (_, query, current) => {
-		expect(currentLinks(renderDirectory(query, { classCounts: ARMY }))).toEqual(
-			[current],
+		[
+			"sous le filtre Magicien et Golem, ces deux classes sont mises en avant et cochées",
+			FILTERED,
+			["Magicien 160", "Golem 12"],
+			["Magicien 160", "Golem 12"],
+		],
+	])("%s", (_, query, current, checked) => {
+		const html = renderDirectory(query, { classCounts: ARMY });
+		expect(sheetLinksWith(html, /^<a [^>]*aria-current="true"/)).toEqual(
+			current,
 		);
+		expect(
+			sheetLinksWith(html, /<svg class="check"[^>]*aria-hidden="true"/),
+		).toEqual(checked);
 	});
 
 	test("un dialogue nommé, ouvert par un bouton qui dit ce qu'il ouvre, et qu'un bouton « Fermer » referme", () => {
@@ -124,16 +149,41 @@ describe("feuille du filtre", () => {
 	});
 });
 
-describe("étiquette du filtre", () => {
-	test("le filtre actif s'affiche en étiquette, dont le lien le retire en gardant la recherche", () => {
-		const html = renderDirectory(FILTERED, { total: 12, classCounts: ARMY });
+describe("étiquettes du filtre", () => {
+	test("chaque classe du filtre a son étiquette, dans l'ordre des classes, dont le lien la retire seule en gardant la recherche, à la page 1", () => {
+		const query = readDirectoryQuery({
+			q: "arm",
+			classe: ["golem", "magicien"],
+			page: "2",
+		});
+		const html = renderDirectory(query, { total: 172, classCounts: ARMY });
 		expect(elementsOf(html, "a", "chip")).toEqual([
-			'<a class="chip" href="/?q=arm" aria-label="Retirer le filtre Golem">Golem<span aria-hidden="true">×</span></a>',
+			'<a class="chip" href="/?q=arm&amp;classe=golem" aria-label="Retirer le filtre Magicien">Magicien<span aria-hidden="true">×</span></a>',
+			'<a class="chip" href="/?q=arm&amp;classe=magicien" aria-label="Retirer le filtre Golem">Golem<span aria-hidden="true">×</span></a>',
 		]);
 	});
 
-	test("sans filtre, pas d'étiquette", () => {
-		expect(elementsOf(renderDirectory(NO_QUERY, {}), "a", "chip")).toEqual([]);
+	test("les huit classes cochées : huit étiquettes, dans l'ordre des classes", () => {
+		const html = renderDirectory(
+			{ ...NO_QUERY, classKeys: [...CLASS_KEYS] },
+			{ total: 1284, classCounts: ARMY },
+		);
+		expect(elementsOf(html, "a", "chip").map(textOf)).toEqual([
+			"Magicien ×",
+			"Golem ×",
+			"Guerrier ×",
+			"Nain ×",
+			"Vampire ×",
+			"Druide ×",
+			"Paysan ×",
+			"Fée ×",
+		]);
+	});
+
+	test("sans filtre, ni étiquette ni rangée d'étiquettes", () => {
+		const html = renderDirectory(NO_QUERY, {});
+		expect(elementsOf(html, "a", "chip")).toEqual([]);
+		expect(html).not.toContain('class="chips"');
 	});
 });
 
@@ -146,10 +196,16 @@ describe("compteur", () => {
 			{ total: 1284, classCounts: ARMY },
 		],
 		[
-			"sous le filtre Golem",
-			"12 recrues · 1 classe",
+			"sous le filtre Magicien et Golem",
+			"172 recrues · 2 classes",
 			FILTERED,
-			{ total: 12, classCounts: ARMY },
+			{ total: 172, classCounts: ARMY },
+		],
+		[
+			"sous le filtre Golem et Fée, sans fée",
+			"12 recrues · 1 classe",
+			{ ...NO_QUERY, classKeys: ["golem", "fairy"] },
+			{ total: 12, classCounts: classCounts({ golem: 12 }) },
 		],
 		[
 			"une seule recrue",
@@ -209,9 +265,15 @@ describe("cartes", () => {
 
 describe("pages", () => {
 	test.each<[number, (string | null)[]]>([
-		[1, [null, "/?q=arm&classe=golem&page=2"]],
-		[2, ["/?q=arm&classe=golem", "/?q=arm&classe=golem&page=3"]],
-		[3, ["/?q=arm&classe=golem&page=2", null]],
+		[1, [null, "/?q=arm&classe=magicien&classe=golem&page=2"]],
+		[
+			2,
+			[
+				"/?q=arm&classe=magicien&classe=golem",
+				"/?q=arm&classe=magicien&classe=golem&page=3",
+			],
+		],
+		[3, ["/?q=arm&classe=magicien&classe=golem&page=2", null]],
 	])(
 		"page %i sur 3 : « Précédente » et « Suivante » mènent aux pages voisines, sous la même recherche et le même filtre, et se désactivent aux bornes",
 		(page, [previous, next]) => {
@@ -249,7 +311,7 @@ describe("états vides", () => {
 		[
 			"un filtre, armée vide",
 			"L'armée attend ses premières recrues.",
-			{ ...NO_QUERY, classKey: "golem" },
+			{ ...NO_QUERY, classKeys: ["golem"] },
 			{},
 		],
 		[
@@ -261,7 +323,7 @@ describe("états vides", () => {
 		[
 			"un filtre sur une classe sans recrue, armée non vide",
 			"Aucune recrue ne porte ce pseudo.",
-			{ ...NO_QUERY, classKey: "golem" },
+			{ ...NO_QUERY, classKeys: ["golem"] },
 			{ classCounts: classCounts({ fairy: 1 }) },
 		],
 	])(
