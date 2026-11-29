@@ -30,6 +30,17 @@
 	color-scheme: dark;
 }
 
+/*
+ * La place de la barre de défilement, réservée sur toute page, longue ou courte : le cadre ne se
+ * décale pas d'une page à l'autre. Posée sur la racine, la propriété vaut pour la fenêtre, et
+ * `stable` garde la place sous `overflow: hidden` (CSS Overflow 3, « scrollbar-gutter ») : une
+ * feuille ouverte ne décale pas la page non plus. Les barres superposées, posées sur la page,
+ * n'en réservent pas.
+ */
+:root {
+	scrollbar-gutter: stable;
+}
+
 *,
 *::before,
 *::after {
@@ -440,7 +451,8 @@ h1 a:hover {
 	background: rgb(0 0 0 / 45%);
 }
 
-/* Sous une feuille ouverte, la page ne défile pas : seule la feuille défile. */
+/* Sous une feuille ouverte, la page ne défile pas, sans se décaler (`scrollbar-gutter`, plus
+   haut) : seule la feuille défile. */
 :root:has(.sheet:modal) {
 	overflow: hidden;
 }
