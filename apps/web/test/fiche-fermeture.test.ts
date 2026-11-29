@@ -10,7 +10,7 @@ test("deux appels coup sur coup n'exécutent l'action qu'une fois", () => {
 	expect(navigate).toHaveBeenCalledOnce();
 });
 
-// La fermeture que partagent « Fermer », Échap et l'appui hors de la feuille (`app/fiche/sheet.tsx`) :
+// La fermeture que partagent « Fermer », Échap et l'appui hors de la modale (`app/fiche/sheet.tsx`) :
 // deux gestes coup sur coup ne naviguent qu'une fois, vers la destination de la page.
 test.each([
 	{ onClose: "back", back: 1, push: [] },

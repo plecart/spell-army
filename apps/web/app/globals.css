@@ -33,9 +33,9 @@
 /*
  * La place de la barre de défilement, réservée sur toute page, longue ou courte : le cadre ne se
  * décale pas d'une page à l'autre. Posée sur la racine, la propriété vaut pour la fenêtre, et
- * `stable` garde la place sous `overflow: hidden` (CSS Overflow 3, « scrollbar-gutter ») : une
- * feuille ouverte ne décale pas la page non plus. Les barres superposées, posées sur la page,
- * n'en réservent pas.
+ * `stable` garde la place sous `overflow: hidden` (CSS Overflow 3, « scrollbar-gutter ») : un
+ * dialogue ouvert, feuille ou modale, ne décale pas la page non plus. Les barres superposées,
+ * posées sur la page, n'en réservent pas.
  */
 :root {
 	scrollbar-gutter: stable;
@@ -173,7 +173,8 @@ svg {
 .chip,
 .card,
 .button,
-.empty {
+.empty,
+.sheet.modal {
 	border: var(--border);
 	border-radius: var(--radius);
 	background: var(--surface);
@@ -415,8 +416,9 @@ h1 a:hover {
 	text-align: center;
 }
 
-/* Les feuilles du filtre et de la fiche, qui montent du bas de l'écran. Sans marge intérieure : un
-   appui sur le fond atteint le `<dialog>` lui-même (`filter-sheet.tsx`, `fiche/sheet.tsx`). */
+/* Les dialogues : la feuille du filtre, qui monte du bas de l'écran, et la modale de la fiche, au
+   centre (`.modal`). Sans marge intérieure : un appui sur le fond atteint le `<dialog>` lui-même
+   (`filter-sheet.tsx`, `fiche/sheet.tsx`). */
 
 .sheet {
 	width: 100%;
@@ -431,13 +433,30 @@ h1 a:hover {
 	color: var(--ink);
 }
 
-.sheet[open] {
-	animation: rise 0.15s ease-out;
+/* La modale, un bloc BD (plus haut) à 1rem au moins des bords de l'écran. Elle ne défile pas : son
+   en-tête reste en place, et son corps défile seul, sa barre gardée dans les coins arrondis. */
+.sheet.modal {
+	max-width: min(100% - 2rem, 36rem);
+	max-height: calc(100dvh - 2rem);
+	margin: auto;
+	overflow: hidden;
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* Sous `[open]` seulement : posé sur le `<dialog>` fermé, `display` le montrerait. */
+.sheet.modal[open] {
+	display: flex;
+	flex-direction: column;
+}
+
+/* La feuille monte du bas, la modale apparaît en grandissant à peine ; aucun mouvement quand le
+   système en demande moins. */
+@media (prefers-reduced-motion: no-preference) {
 	.sheet[open] {
-		animation: none;
+		animation: rise 0.15s ease-out;
+	}
+
+	.sheet.modal[open] {
+		animation-name: appear;
 	}
 }
 
@@ -447,12 +466,19 @@ h1 a:hover {
 	}
 }
 
+@keyframes appear {
+	from {
+		opacity: 0;
+		transform: scale(0.96);
+	}
+}
+
 .sheet::backdrop {
 	background: rgb(0 0 0 / 45%);
 }
 
-/* Sous une feuille ouverte, la page ne défile pas, sans se décaler (`scrollbar-gutter`, plus
-   haut) : seule la feuille défile. */
+/* Sous un dialogue ouvert, la page ne défile pas, sans se décaler (`scrollbar-gutter`, plus
+   haut) : seul le dialogue défile. */
 :root:has(.sheet:modal) {
 	overflow: hidden;
 }
@@ -465,6 +491,7 @@ h1 a:hover {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	gap: 1rem;
 	margin-bottom: 1rem;
 }
 
@@ -474,6 +501,23 @@ h1 a:hover {
 
 .sheet-header form {
 	margin: 0;
+}
+
+/* Dans la modale, l'en-tête reste au-dessus du corps, qui défile seul. */
+.modal .sheet-header {
+	margin: 0;
+	padding: 1rem;
+}
+
+.modal h2 {
+	font-size: 1.5rem;
+	overflow-wrap: anywhere;
+}
+
+.modal .sheet-body {
+	min-height: 0;
+	padding-top: 0;
+	overflow-y: auto;
 }
 
 .class-options {
@@ -525,23 +569,7 @@ h1 a:hover {
 
 /* La fiche d'une recrue (direction artistique § 3, « Fiche ») : à la couleur de sa classe. */
 
-/* Le bouton « Fermer » de la feuille flotte à droite ; le titre de la fiche se range à côté, à sa
-   hauteur (3rem, celle de `.icon-button`). */
-.sheet-close {
-	float: right;
-	margin-left: 1rem;
-}
-
-.fiche h2 {
-	display: flex;
-	align-items: center;
-	min-height: 3rem;
-	font-size: 1.5rem;
-	overflow-wrap: anywhere;
-}
-
 .fiche .vignette {
-	margin-top: 1rem;
 	border: var(--border);
 	border-radius: var(--radius);
 }
