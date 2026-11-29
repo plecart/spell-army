@@ -36,9 +36,12 @@
 	box-sizing: border-box;
 }
 
+/* Une colonne d'au moins la hauteur de la fenêtre, dont le pied occupe le bas (`.site-footer`). */
 body {
+	display: flex;
+	flex-direction: column;
 	margin: 0;
-	min-height: 100vh;
+	min-height: 100dvh;
 	background-color: var(--background);
 	background-image: radial-gradient(var(--dots) 1px, transparent 1.5px);
 	background-size: 14px 14px;
@@ -137,9 +140,11 @@ svg {
 	);
 }
 
+/* En bas de la fenêtre quand la page est courte, après le contenu sinon. */
 .site-footer {
 	display: flex;
 	justify-content: center;
+	margin-top: auto;
 	gap: 1.5rem;
 	padding-block: 2rem 2.5rem;
 	font-weight: 700;
