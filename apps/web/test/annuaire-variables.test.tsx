@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import { Directory } from "../app/annuaire/directory.tsx";
 import { SiteFrame } from "../app/frame.tsx";
 import { siteSettings } from "../app/site.ts";
-import { linksOf, render, textOf } from "./balisage.ts";
+import { elementsOf, linksOf, render, textOf } from "./balisage.ts";
 import { emptyPage, NO_QUERY } from "./annuaire.ts";
 
 describe("variables du site", () => {
@@ -67,7 +67,7 @@ describe("ce que les variables affichent", () => {
 		});
 	});
 
-	test("avec les deux : le bandeau en tête, le titre « L'armée de @compte » et le lien « Instagram » du pied mènent au compte", () => {
+	test("avec les deux : le bandeau en tête, le titre « L'armée de @compte » et l'icône Instagram du pied mènent au compte", () => {
 		vi.stubEnv("BETA_BANNER", "1");
 		vi.stubEnv("INSTAGRAM_ACCOUNT_HANDLE", "spell_army");
 		const html = renderSite();
@@ -75,7 +75,18 @@ describe("ce que les variables affichent", () => {
 		expect(titleOf(html)).toBe("L'armée de @spell_army");
 		expect(outboundLinks(html)).toEqual([
 			{ href: "https://www.instagram.com/spell_army/", text: "@spell_army" },
-			{ href: "https://www.instagram.com/spell_army/", text: "Instagram" },
+			{ href: "https://www.instagram.com/spell_army/", text: "" },
 		]);
+	});
+
+	test("avec le compte : le pied montre « Informations » en texte et le compte en icône, nommée « Spell Army sur Instagram »", () => {
+		vi.stubEnv("INSTAGRAM_ACCOUNT_HANDLE", "spell_army");
+		const footer = elementsOf(renderSite(), "footer", "site-footer")[0];
+		expect(textOf(footer ?? "")).toBe("Informations");
+		const icon = footer?.match(
+			/<a [^>]*href="https:\/\/www\.instagram\.com\/spell_army\/"[^>]*>[\s\S]*?<\/a>/,
+		)?.[0];
+		expect(icon).toMatch(/^<a [^>]*aria-label="Spell Army sur Instagram"/);
+		expect(icon).toMatch(/<svg [^>]*aria-hidden="true"/);
 	});
 });
