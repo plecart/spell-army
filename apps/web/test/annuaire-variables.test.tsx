@@ -5,6 +5,13 @@ import { siteSettings } from "../app/site.ts";
 import { elementsOf, linksOf, render, textOf } from "./balisage.ts";
 import { emptyPage, NO_QUERY } from "./annuaire.ts";
 
+// L'annuaire se rend ici hors du routeur de Next.js, où le `useRouter()` des choix de la feuille
+// lèverait ; le rendu au serveur n'appelle pas le routeur qu'il reçoit.
+vi.mock(import("next/navigation"), async (importOriginal) => ({
+	...(await importOriginal()),
+	useRouter: () => ({}) as never,
+}));
+
 describe("variables du site", () => {
 	test.each<[string | undefined, boolean]>([
 		[undefined, false],

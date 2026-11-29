@@ -1,7 +1,6 @@
 import type { VisiblePlayer, VisiblePlayersPage } from "joueurs";
 import Link from "next/link";
 import { CLASS_KEYS, type ClassKey, PEDESTALS } from "personnages";
-import type { ReactNode } from "react";
 import { BACKDROP_IMAGES, classColor } from "../class-style.ts";
 import { instagramUrl } from "../site.ts";
 import { Figure } from "../vignettes/figure.tsx";
@@ -12,6 +11,8 @@ import {
 	MAX_SEARCH_LENGTH,
 	toggleClassKey,
 } from "./address.ts";
+import { ClassOptions } from "./class-options.tsx";
+import { COUNT_FORMAT } from "./count-format.ts";
 import { FilterSheet } from "./filter-sheet.tsx";
 
 /**
@@ -50,7 +51,11 @@ export function Directory({
 			<div className="toolbar">
 				<SearchForm query={query} />
 				<FilterSheet>
-					<ClassOptions query={query} classCounts={result.classCounts} />
+					<ClassOptions
+						search={query.search}
+						classKeys={query.classKeys}
+						classCounts={result.classCounts}
+					/>
 				</FilterSheet>
 			</div>
 			{query.classKeys.length > 0 && (
@@ -84,8 +89,6 @@ export function Directory({
 		</main>
 	);
 }
-
-const COUNT_FORMAT = new Intl.NumberFormat("fr-FR");
 
 // `noun`, au pluriel à partir de 2 `count`.
 const plural = (count: number, noun: string) =>
@@ -127,85 +130,6 @@ function SearchForm({
 				))}
 			</form>
 		</search>
-	);
-}
-
-// Le contenu de la feuille du filtre : « Toutes les classes », qui vide le filtre, puis chaque
-// classe, qui s'y coche ou s'en décoche, avec son nombre de recrues sous la recherche. Chaque lien
-// garde la recherche et revient à la page 1.
-function ClassOptions({
-	query: { search, classKeys },
-	classCounts,
-}: {
-	query: DirectoryQuery;
-	classCounts: Record<ClassKey, number>;
-}) {
-	const total = CLASS_KEYS.reduce(
-		(sum, classKey) => sum + classCounts[classKey],
-		0,
-	);
-	return (
-		<ul className="class-options">
-			<ClassOption
-				href={directoryHref({ search })}
-				current={classKeys.length === 0}
-				count={total}
-			>
-				Toutes les classes
-			</ClassOption>
-			{CLASS_KEYS.map((classKey) => {
-				const checked = classKeys.includes(classKey);
-				return (
-					<ClassOption
-						key={classKey}
-						href={directoryHref({
-							search,
-							classKeys: toggleClassKey(classKeys, classKey),
-						})}
-						current={checked}
-						count={classCounts[classKey]}
-					>
-						<span className="dot" style={classColor(classKey)} />
-						{CLASS_NAMES[classKey].label}
-						{checked && (
-							<svg className="check" viewBox="0 0 24 24" aria-hidden="true">
-								<path d="M5 12l5 5 9-10" />
-							</svg>
-						)}
-					</ClassOption>
-				);
-			})}
-		</ul>
-	);
-}
-
-// Un choix de la feuille, mis en avant quand il est `current`, suivi de son nombre de recrues. Son
-// lien change l'adresse sans recharger la page ni la faire défiler : la page garde l'état de ses
-// composants quand seuls les paramètres de l'adresse changent (next 16.4.6,
-// `dist/client/components/layout-router.js`, clé d'état d'un segment), et la feuille reste donc
-// ouverte. Sans JavaScript, il mène à `href` en rechargeant la page.
-function ClassOption({
-	href,
-	current,
-	count,
-	children,
-}: {
-	href: string;
-	current: boolean;
-	count: number;
-	children: ReactNode;
-}) {
-	return (
-		<li>
-			<Link
-				href={href}
-				scroll={false}
-				aria-current={current ? "true" : undefined}
-			>
-				{children}
-				<span className="count">{COUNT_FORMAT.format(count)}</span>
-			</Link>
-		</li>
 	);
 }
 
