@@ -197,6 +197,8 @@ async function startDueFullPass(
 	// Les retirés comptent avec les joueurs (ADR 0003, « Auto-contrôle ») : un retiré qui suit encore
 	// le compte ne relance pas de complète. Les deux tables sont disjointes — le retrait supprime la
 	// ligne qu'il exclut, l'inscription saute un identifiant exclu —, rien n'est compté deux fois.
+	// Compromis de la décision 6 de #23 : un exclu qui ne suit pas, ou plus, le compte compte aussi,
+	// et chacun peut masquer un abonné manquant.
 	const known = (await db.$count(players)) + (await db.$count(excludedPlayers));
 	return known < followerCount
 		? { pass: await startFullPass(context, "self_check") }
