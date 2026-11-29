@@ -9,9 +9,6 @@ import { Sheet, type SheetClose } from "./sheet.tsx";
 import { SpellCard } from "./spell-card.tsx";
 import { verdictPhraseOf } from "./verdict-phrase.ts";
 
-// L'identifiant du titre de la fiche, qui nomme la modale qui la porte (`aria-labelledby`).
-const FICHE_TITLE_ID = "fiche-title";
-
 // Le plafond d'une stat, une barre pleine (game design § 1, « Statistiques »).
 const STAT_MAX = 15;
 
@@ -64,11 +61,7 @@ export function FicheSheet({
 	onClose: SheetClose;
 }) {
 	return (
-		<Sheet
-			title={`@${player.username}`}
-			labelledBy={FICHE_TITLE_ID}
-			onClose={onClose}
-		>
+		<Sheet title={`@${player.username}`} onClose={onClose}>
 			<Fiche player={player} />
 		</Sheet>
 	);

@@ -122,7 +122,7 @@ describe.each<[keyof Pages, string, SheetClose]>([
 		const [modal = ""] = modals;
 		// L'en-tête, le titre puis « Fermer », se referme avant le corps qui défile et porte la fiche.
 		expect(modal).toMatch(
-			/^<dialog class="sheet modal" aria-labelledby="fiche-title"><div class="sheet-header"><h2 id="fiche-title">@nathan_croque<\/h2><button [^>]*aria-label="Fermer"[^>]*>[\s\S]*?<\/button><\/div><div class="sheet-body"><article class="fiche"/,
+			/^<dialog class="sheet modal" aria-labelledby="([^"]+)"><div class="sheet-header"><h2 id="\1">@nathan_croque<\/h2><button [^>]*aria-label="Fermer"[^>]*>[\s\S]*?<\/button><\/div><div class="sheet-body"><article class="fiche"/,
 		);
 	});
 
