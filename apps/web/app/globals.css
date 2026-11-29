@@ -143,11 +143,25 @@ svg {
 /* En bas de la fenêtre quand la page est courte, après le contenu sinon. */
 .site-footer {
 	display: flex;
+	align-items: center;
 	justify-content: center;
 	margin-top: auto;
 	gap: 1.5rem;
 	padding-block: 2rem 2.5rem;
 	font-weight: 700;
+}
+
+/* Un lien fait d'un glyphe seul, sur une cible tactile de 44 px de côté au moins. */
+.glyph-link {
+	display: grid;
+	place-items: center;
+	min-width: 2.75rem;
+	min-height: 2.75rem;
+}
+
+.glyph-link svg {
+	width: 1.5rem;
+	height: 1.5rem;
 }
 
 /* Les blocs BD : surface, bordure d'encre, ombre décalée. */
