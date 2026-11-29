@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { isBackdropClick } from "../sheet-backdrop.ts";
 import { once } from "../once.ts";
 
@@ -28,26 +28,25 @@ export function sheetCloseOf(
 /**
  * La modale qui porte la fiche par-dessus l'annuaire (direction artistique § 3, « Fiche ») : un
  * `<dialog>` modal, ouvert au montage, au centre de l'écran (`globals.css`, `.sheet.modal`). En
- * haut, son titre `title`, d'identifiant `labelledBy`, qui la nomme, et le bouton « Fermer »
- * restent en place ; en dessous, `children` défile seul. Le navigateur y porte le focus et rend
- * inerte le reste de la page. Le bouton « Fermer », Échap et un appui hors de la modale la
- * ferment par la route, selon `onClose`, une seule fois : un second geste avant que la route ne
- * retire la modale ne fait rien. Le retour du navigateur la ferme aussi, par la route.
+ * haut, son titre `title`, qui la nomme, et le bouton « Fermer » restent en place ; en dessous,
+ * `children` défile seul. Le navigateur y porte le focus et rend inerte le reste de la page. Le
+ * bouton « Fermer », Échap et un appui hors de la modale la ferment par la route, selon `onClose`,
+ * une seule fois : un second geste avant que la route ne retire la modale ne fait rien. Le retour
+ * du navigateur la ferme aussi, par la route.
  * Démontée, la modale rend le focus à l'élément qui l'avait à son ouverture, la carte d'origine,
  * s'il est encore dans la page : un `<dialog>` retiré par la navigation ne le rend pas.
  */
 export function Sheet({
 	title,
-	labelledBy,
 	onClose,
 	children,
 }: {
 	title: string;
-	labelledBy: string;
 	onClose: SheetClose;
 	children: ReactNode;
 }) {
 	const router = useRouter();
+	const titleId = useId();
 	const sheet = useRef<HTMLDialogElement>(null);
 	useEffect(() => {
 		const dialog = sheet.current;
@@ -70,7 +69,7 @@ export function Sheet({
 		// biome-ignore lint/a11y/useKeyWithClickEvents: au clavier, Échap ferme déjà la modale ; ce clic n'est que l'appui hors de la modale.
 		<dialog
 			className="sheet modal"
-			aria-labelledby={labelledBy}
+			aria-labelledby={titleId}
 			ref={sheet}
 			onCancel={(event) => {
 				// Échap ferme par la route, qui retire la modale, et non par le navigateur seul.
@@ -84,7 +83,7 @@ export function Sheet({
 			}}
 		>
 			<div className="sheet-header">
-				<h2 id={labelledBy}>{title}</h2>
+				<h2 id={titleId}>{title}</h2>
 				<button
 					type="button"
 					className="icon-button"
