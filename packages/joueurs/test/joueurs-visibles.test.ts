@@ -94,7 +94,7 @@ describe("filtre de classe", () => {
 	test("le filtre golem ne rend que des golems, et compte les golems visibles", async () => {
 		const db = await freshDatabase();
 		await enlist(db, POPULATION);
-		const page = await listVisiblePlayers(db, { classKey: "golem" });
+		const page = await listVisiblePlayers(db, { classKeys: ["golem"] });
 		expect(usernames(page)).toEqual(["golem_3", "golem_2", "golem_1"]);
 		expect(page.players.map(({ classKey }) => classKey)).toEqual([
 			"golem",
@@ -105,14 +105,38 @@ describe("filtre de classe", () => {
 		expect(page.classCounts.golem).toBe(3);
 	});
 
+	test("le filtre magicien et fée ne rend que les recrues de ces deux classes, et les compte", async () => {
+		const db = await freshDatabase();
+		await enlist(db, POPULATION);
+		const page = await listVisiblePlayers(db, {
+			classKeys: ["wizard", "fairy"],
+		});
+		expect(usernames(page)).toEqual(["fee_1", "magicien_2", "magicien_1"]);
+		expect(page.total).toBe(3);
+	});
+
+	test("un ensemble de classes vide ne filtre pas", async () => {
+		const db = await freshDatabase();
+		await enlist(db, POPULATION);
+		const page = await listVisiblePlayers(db, { classKeys: [] });
+		expect(page).toEqual(await listVisiblePlayers(db, {}));
+		expect(page.total).toBe(POPULATION.length);
+	});
+
 	test("les nombres par classe ne bougent pas avec le filtre de classe", async () => {
 		const db = await freshDatabase();
 		await enlist(db, POPULATION);
 		const expected = classCounts({ golem: 3, wizard: 2, fairy: 1 });
-		expect((await listVisiblePlayers(db, {})).classCounts).toEqual(expected);
-		expect(
-			(await listVisiblePlayers(db, { classKey: "golem" })).classCounts,
-		).toEqual(expected);
+		for (const classKeys of [
+			undefined,
+			[],
+			["golem"],
+			["wizard", "fairy"],
+		] as const) {
+			expect((await listVisiblePlayers(db, { classKeys })).classCounts).toEqual(
+				expected,
+			);
+		}
 	});
 
 	test("les nombres par classe suivent la recherche, même quand le filtre ne laisse personne", async () => {
@@ -120,7 +144,7 @@ describe("filtre de classe", () => {
 		await enlist(db, POPULATION);
 		const page = await listVisiblePlayers(db, {
 			search: "MAGI",
-			classKey: "golem",
+			classKeys: ["golem"],
 		});
 		expect(page.players).toEqual([]);
 		expect(page.total).toBe(0);
@@ -218,7 +242,7 @@ describe("joueurs retirés", () => {
 			classCounts: classCounts({ wizard: 1 }),
 		});
 		expect(
-			await listVisiblePlayers(db, { search: "retire", classKey: "golem" }),
+			await listVisiblePlayers(db, { search: "retire", classKeys: ["golem"] }),
 		).toMatchObject({ players: [], total: 0, classCounts: classCounts({}) });
 	});
 });

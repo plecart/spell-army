@@ -12,7 +12,10 @@ export async function readDirectory(query: DirectoryQuery) {
 	return (
 		<Directory
 			query={query}
-			result={await listVisiblePlayers(database(), query)}
+			result={await listVisiblePlayers(database(), {
+				...query,
+				classKeys: query.classKey && [query.classKey],
+			})}
 			instagramHandle={siteSettings().instagramHandle}
 		/>
 	);
