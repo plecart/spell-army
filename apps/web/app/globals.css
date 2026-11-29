@@ -159,11 +159,6 @@ svg {
 	min-height: 2.75rem;
 }
 
-.glyph-link svg {
-	width: 1.5rem;
-	height: 1.5rem;
-}
-
 /* Les blocs BD : surface, bordure d'encre, ombre décalée. */
 
 .icon-button,
@@ -189,7 +184,8 @@ svg {
 	cursor: pointer;
 }
 
-.icon-button svg {
+.icon-button svg,
+.glyph-link svg {
 	width: 1.5rem;
 	height: 1.5rem;
 }
